@@ -2,7 +2,7 @@
 
 ## 复现环境
 
-Windows x64，.NET 9，游戏主分支 `0.111.1 / cc1f9462` 和测试分支 `0.113.1 / d09d48e5`。游戏安装提供本地引用程序集与资源。候选版本为 `0.1.0`，本轮安装包的源码提交为 `ab9642d`。测试工具使用私有副本和独立用户目录，关闭 Steam 集成，普通场景设为静音。声音专项测试将游戏输出定向到 Steam Streaming Speakers 虚拟设备。
+Windows x64，.NET 9，游戏主分支 `0.111.1 / cc1f9462` 和测试分支 `0.113.1 / d09d48e5`。游戏安装提供本地引用程序集与资源。候选版本为 `0.1.0`，下文原有样本的安装包源码提交为 `ab9642d`。测试工具使用私有副本和独立用户目录，关闭 Steam 集成，普通场景设为静音。声音专项测试将游戏输出定向到 Steam Streaming Speakers 虚拟设备。
 
 ```powershell
 dotnet run --project tests/Storage/StorageTests.csproj -c Release
@@ -12,6 +12,29 @@ python scripts/acceptance.py 'D:/Games/Slay the Spire 2' --name review --ffmpeg 
 `--ffmpeg` 启用有声、静音、取消、清晰度和同步测试。`--campaign` 额外重演三幕路线，`--campaign-media` 还会导出三幕图集及视频。`--ordinary` 使用铁甲战士的原版生命、牌组、金币和遗物，一直打到这局自然结束。`--foreign-replay` 接受另一游戏构建录制的真实文件，用单独存档核对导入、时间线和卡牌统计。在另一版本的本地游戏目录执行同一命令，会写入独立的版本子目录。每次完整验收使用新的会话名。原始日志、私有回放和哈希记录在 `.local/<会话>/<游戏版本>/`。
 
 下列整局原始样本和性能对照录于 `799a1e3`。安装包另含事件领奖、图集和零输入战斗修订。
+
+## 原生历史界面（2026-11-30）
+
+界面安装包使用源码 `4cd50d1`。两个 Windows 版本均在 1280 × 720 的隔离游戏中运行，回放模组 DLL 与对应 ZIP 中的 DLL 逐字节一致。
+
+| 游戏构建 | ZIP 字节数 | 通过界面实测的游戏语言 |
+| --- | ---: | --- |
+| 0.111.1 / cc1f9462 | 166,322 | 简体中文、繁体中文、英语、日语、德语 |
+| 0.113.1 / d09d48e5 | 166,321 | 简体中文、繁体中文、英语、日语、德语 |
+
+每个版本先录制一场实际打了两回合的铁甲战士对局，由游戏写入历史。各语言分别打开这条历史，选择楼层与第二回合，定位出牌并展开播放条。测试向游戏窗口发送 Home、右、左三个实体键对应的 Windows 消息，分别核对第 1、2、1 个决策的暂停状态和滑块位置。返回历史后核对原选回合，再打开回放库、导出菜单、整局统计及卡牌明细。十组观看的完整日志均通过验证，受保护的存档、备份、历史和原生回放哈希一致，检查的游戏设置值一致。ZIP 仅含 DLL、清单和许可证。181 个界面翻译键及其格式占位符已核对。
+
+同一对安装包另通过了两个版本的 `watch` 回归。暂停、单步、跳回合后的原生战斗状态校验，以及决策图集和战斗实机图集导出均通过。存储测试返回 `STORAGE_PASS`。
+
+0.113.1 日语首次运行通过了界面断言，但游戏在预加载时连续写出两条 `Invalid Task ID`，完整日志验证有一条未通过。相同安装包及存档复测通过，首轮日志与复测结果分别保留。
+
+同一游戏版本使用相同的会话名，按下列顺序运行。菜单控制组用于让游戏正常生成首次退出的配置备份。
+
+```powershell
+python scripts/native-test.py <game> history-record --name ui-review --candidate <package-directory>
+python scripts/native-test.py <game> control --name ui-review --no-build
+python scripts/native-test.py <game> history-watch --name ui-review --no-build --language zhs
+```
 
 ## 实测样本
 
