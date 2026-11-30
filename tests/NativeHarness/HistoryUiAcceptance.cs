@@ -46,8 +46,23 @@ internal static class HistoryUiAcceptance
         var compact = Named<Button>(root, "CompactReplayPlay");
         await JourneyAcceptance.Wait(compact.IsVisibleInTree, "compact transport");
         await Shot("playback");
-        Named<Button>(root, "CollapseReplay").EmitSignal(BaseButton.SignalName.Pressed);
-        await JourneyAcceptance.Wait(() => Named<HSlider>(root,"ReplayTimeline").IsVisibleInTree(), "expanded timeline");
+        var expand = root.FindChildren("*", "Button", true, false).OfType<Button>()
+            .First(b => b.IsVisibleInTree() && b.Text == Named<Button>(root, "CollapseReplay").Text);
+        expand.EmitSignal(BaseButton.SignalName.Pressed);
+        var slider = Named<HSlider>(root, "ReplayTimeline");
+        await JourneyAcceptance.Wait(() => slider.IsVisibleInTree() && slider.Editable, "expanded timeline");
+        if (locale == "zhs") await Shot("expanded");
+        slider.GrabFocus();
+        async Task Seek(Key key, int node)
+        {
+            root.PushInput(new InputEventKey { Keycode = key, Pressed = true });
+            root.PushInput(new InputEventKey { Keycode = key, Pressed = false });
+            await JourneyAcceptance.Wait(() => ReplayPlayer.IsReady && ReplayPlayer.IsPaused && !ReplayPlayer.IsSeeking &&
+                ReplayPlayer.CurrentDecision == node - 1 && (int)slider.Value == node && slider.Editable, "keyboard timeline node " + node);
+        }
+        await Seek(Key.Home, 1);
+        await Seek(Key.Right, 2);
+        await Seek(Key.Left, 1);
         Named<Button>(root, "BackToLibrary").EmitSignal(BaseButton.SignalName.Pressed);
         await JourneyAcceptance.Wait(() => !ReplayPlayer.IsActive && root.FindChild("HistoryTurnPicker", true, false) != null, "restore history floor and turn");
         if (Named<OptionButton>(root,"HistoryTurnPicker").Selected != 1) throw new InvalidDataException("Lost selected turn");
@@ -60,7 +75,17 @@ internal static class HistoryUiAcceptance
         await Shot("library");
         export.ShowPopup();
         if (export.GetPopup().ItemCount < 5) throw new InvalidDataException("Missing export actions");
+        if (locale == "zhs") await Shot("export");
         export.GetPopup().Hide();
+        Named<Button>(window, "CardTotals").EmitSignal(BaseButton.SignalName.Pressed);
+        await JourneyAcceptance.Wait(() => window.FindChild("CardTotalsList", true, false) is ItemList { ItemCount: > 0 }, "card statistics");
+        var totals = Named<ItemList>(window, "CardTotalsList");
+        totals.Select(0);
+        totals.EmitSignal(ItemList.SignalName.ItemSelected, 0L);
+        if (locale == "zhs") await Shot("statistics");
+        Named<Button>(window, "ViewCardDetails").EmitSignal(BaseButton.SignalName.Pressed);
+        if (Named<ItemList>(window, "CardMomentList").ItemCount == 0) throw new InvalidDataException("No recorded card moments");
+        if (locale == "zhs") await Shot("card-detail");
         window.EmitSignal(Window.SignalName.CloseRequested);
         GD.Print("REPLAY_HISTORY_WATCH_PASS locale=" + locale);
     }

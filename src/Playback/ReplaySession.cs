@@ -401,7 +401,7 @@ internal sealed class ReplaySession(byte[] data, CombatReplay replay, int target
             var entry = timeline[index];
             if (animated) NativeChoiceCount++;
             else CaptionChoiceCount++;
-            Status = (animated ? T("选择", "Choice") : T("记录", "Record")) + " · " + entry.Label;
+            Status = (animated ? T("选择", "Choice") : T("记录", "Record")) + " · " + ReplayNames.Event(entry);
             caption ??= new DecisionCaption(tree);
             caption.Show(entry, animated);
             Decision++;

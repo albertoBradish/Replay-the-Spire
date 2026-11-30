@@ -92,6 +92,11 @@ internal sealed class ReplayToolbar
         compactHead.AddChild(Action(T("展开", "Show"), Toggle));
         var leave = Action(returnToHistory == null ? T("返回回放库", "Library") : T("返回历史", "Back to history"), Leave);
         compactHead.AddChild(leave);
+        foreach (var button in compactHead.GetChildren().OfType<Button>())
+        {
+            Typeface(button, 22);
+            button.CustomMinimumSize = new Vector2(56, 46);
+        }
         layer.AddChild(dock);
         dockPlay = Action("", () => ReplayPlayer.SetPaused(!ReplayPlayer.IsPaused), true);
         dockStep = Action(T("下一手", "Step"), () => ReplayPlayer.Step());
@@ -355,7 +360,7 @@ internal sealed class ReplayToolbar
         if (!dragging)
         {
             scrub.MaxValue = Math.Max(1, ReplayPlayer.DecisionCount);
-            scrub.SetValueNoSignal(Math.Max(1, ReplayPlayer.CurrentDecision));
+            scrub.SetValueNoSignal(UpcomingDecision);
         }
         previous.Visible = next.Visible = room.HasCombat;
         previous.Disabled = !canPlay || !turns.Any(t => t < turn);
@@ -410,9 +415,12 @@ internal sealed class ReplayToolbar
         dockStep.Disabled = !canPlay || !paused;
     }
 
+    // The player pauses immediately before the selected action.
+    private static int UpcomingDecision => Math.Min(ReplayPlayer.CurrentDecision + 1, ReplayPlayer.DecisionCount);
+
     private async void SeekDecision()
     {
-        if (!scrub.Editable || busy || stopping || (int)scrub.Value == ReplayPlayer.CurrentDecision) return;
+        if (!scrub.Editable || busy || stopping || (int)scrub.Value == UpcomingDecision && !ReplayPlayer.IsFinished) return;
         busy = true;
         try { await ReplayPlayer.SeekDecisionAsync((int)scrub.Value); }
         catch (Exception e) { Feedback(e.GetBaseException().Message); }
