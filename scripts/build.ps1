@@ -13,7 +13,7 @@ if (!(Test-Path -LiteralPath (Join-Path $data 'sts2.dll'))) { throw 'Choose the 
 $release = Get-Content -LiteralPath (Join-Path $game 'release_info.json') -Raw | ConvertFrom-Json
 $gameVersion = $release.version.TrimStart('v')
 if ($gameVersion -notin @('0.111.1', '0.113.1')) { throw "The supported game builds are 0.111.1 and 0.113.1. Found $gameVersion." }
-$manifest = Get-Content -LiteralPath (Join-Path $root 'mod_manifest.json') -Raw | ConvertFrom-Json
+$manifest = Get-Content -LiteralPath (Join-Path $root 'mod_manifest.json') -Raw -Encoding UTF8 | ConvertFrom-Json
 if (!$OutputDirectory) { $OutputDirectory = Join-Path $root "artifacts/$gameVersion/SpireReplay" }
 $out = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputDirectory)
 if ($out -eq $game -or $out.StartsWith($game + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) {
