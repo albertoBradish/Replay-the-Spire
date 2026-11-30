@@ -204,6 +204,7 @@ public static class NativeRun
                 await Settle(0.5);
                 if (phase == "history-record")
                 {
+                    await SaveManager.Instance.SaveRun(null);
                     int previous = SaveManager.Instance.GetRunHistoryCount();
                     RunManager.Instance.Abandon();
                     await Wait(() => SaveManager.Instance.GetRunHistoryCount() > previous, "native history committed");

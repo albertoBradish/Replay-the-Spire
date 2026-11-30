@@ -10,6 +10,9 @@ namespace ReplayHarness;
 
 internal static class HistoryUiAcceptance
 {
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool PostMessageW(nint window, uint message, nuint key, nint flags);
+
     internal static async Task WatchAsync(NMainMenu menu, string evidence)
     {
         var tree = menu.GetTree();
@@ -53,16 +56,19 @@ internal static class HistoryUiAcceptance
         await JourneyAcceptance.Wait(() => slider.IsVisibleInTree() && slider.Editable, "expanded timeline");
         if (locale == "zhs") await Shot("expanded");
         slider.GrabFocus();
-        async Task Seek(Key key, int node)
+        async Task Seek(uint key, uint scanCode, int node)
         {
-            root.PushInput(new InputEventKey { Keycode = key, Pressed = true });
-            root.PushInput(new InputEventKey { Keycode = key, Pressed = false });
+            var handle = (nint)DisplayServer.WindowGetNativeHandle(DisplayServer.HandleType.WindowHandle, root.GetWindowId());
+            var flags = 1 | (scanCode << 16) | (1u << 24);
+            if (!slider.HasFocus() || !PostMessageW(handle, 0x0100, key, (nint)flags) ||
+                !PostMessageW(handle, 0x0101, key, (nint)(flags | 0xC0000000u)))
+                throw new InvalidOperationException("Could not send keyboard input to the isolated game");
             await JourneyAcceptance.Wait(() => ReplayPlayer.IsReady && ReplayPlayer.IsPaused && !ReplayPlayer.IsSeeking &&
                 ReplayPlayer.CurrentDecision == node - 1 && (int)slider.Value == node && slider.Editable, "keyboard timeline node " + node);
         }
-        await Seek(Key.Home, 1);
-        await Seek(Key.Right, 2);
-        await Seek(Key.Left, 1);
+        await Seek(0x24, 0x47, 1); // Home
+        await Seek(0x27, 0x4D, 2); // Right
+        await Seek(0x25, 0x4B, 1); // Left
         Named<Button>(root, "BackToLibrary").EmitSignal(BaseButton.SignalName.Pressed);
         await JourneyAcceptance.Wait(() => !ReplayPlayer.IsActive && root.FindChild("HistoryTurnPicker", true, false) != null, "restore history floor and turn");
         if (Named<OptionButton>(root,"HistoryTurnPicker").Selected != 1) throw new InvalidDataException("Lost selected turn");
