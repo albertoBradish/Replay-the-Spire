@@ -83,8 +83,8 @@ internal static partial class CaptureHooks
         var seed = __result.Rng.StringSeed;
         var start = StartTime(__instance);
         var build = GameEnvironment.Build;
-        var key = string.Join("\u001f", start, seed, player.Character.Id, build, GameEnvironment.Mods);
-        ReplayStore.BeginRun(key, player.Character.Title.GetFormattedText(), build, seed);
+        var key = ReplayStore.RunKey(start, seed, player.Character.Id.ToString(), build, GameEnvironment.Mods);
+        ReplayStore.BeginRun(key, player.Character.Title.GetFormattedText(), build, seed, player.Character.Id.ToString());
         run = __result;
         __instance.RoomEntered += RoomEntered;
         __instance.ActionQueueSet.ActionEnqueued += InputQueued;
@@ -130,7 +130,12 @@ internal static partial class CaptureHooks
             MapRoom => "地图",
             _ => room.RoomType.ToString()
         };
-        ReplayStore.BeginRoom(run!.TotalFloor, title);
+        ReplayStore.BeginRoom(run!.TotalFloor, title, room switch
+        {
+            CombatRoom battleRoom => battleRoom.Encounter.Id.ToString(),
+            EventRoom ev => ev.CanonicalEvent.Id.ToString(),
+            _ => null
+        });
         hasRoom = true;
         if (nextCheckpoint == null && room is MapRoom)
             nextCheckpoint = RunManager.Instance.ToSave(null);
@@ -165,7 +170,7 @@ internal static partial class CaptureHooks
         {
             combatRoom = playableCombat = false;
             if (!embeddedCombat)
-                ReplayStore.BeginRoom(run!.TotalFloor, __instance.CanonicalEvent.Title.GetFormattedText());
+                ReplayStore.BeginRoom(run!.TotalFloor, __instance.CanonicalEvent.Title.GetFormattedText(), __instance.CanonicalEvent.Id.ToString());
             ReplayStore.Add(embeddedCombat ? "event-resume" : "event", __instance.CanonicalEvent.Title.GetFormattedText(),
                 actionKey: __instance.ModelId.ToString());
             embeddedCombat = false;

@@ -37,6 +37,7 @@ internal sealed class ReplayFilm
         this.tree = tree;
         this.run = run;
         this.rooms = rooms;
+        progress.Theme = WindowTheme();
         progress.Title = T("回放尖塔 · 导出视频", "Replay the Spire · Export video");
         var panel = Panel(Ink, 12);
         progress.AddChild(panel);
@@ -44,6 +45,7 @@ internal sealed class ReplayFilm
         var body = Column(6);
         panel.AddChild(body);
         body.AddChild(place);
+        StyleProgress(bar);
         body.AddChild(bar);
         body.AddChild(time);
         stop = Action(T("取消导出", "Cancel export"), Cancel);
@@ -96,7 +98,7 @@ internal sealed class ReplayFilm
             // The recorder's first readback should see the run, not the library
             // subwindow which the player dismissed in the launch frame.
             cardBody.AddChild(Text(run.Character, 48));
-            cardBody.AddChild(Text(wholeRun ? T("整局回放", "Full run") : $"{ReplayBrowser.FloorLabel(rooms[0])}    {rooms[0].Name}", 30));
+            cardBody.AddChild(Text(wholeRun ? T("整局回放", "Full run") : $"{ReplayBrowser.FloorLabel(rooms[0])}    {ReplayNames.Room(rooms[0])}", 30));
             cardBody.AddChild(Text($"{T("种子", "Seed")}  {run.Seed}", 21, true));
             card.Show();
             await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
@@ -192,7 +194,7 @@ internal sealed class ReplayFilm
         int i = Math.Min(roomNumber, rooms.Count - 1);
         var room = rooms[i];
         place.Text = finalizing ? T("正在写入 MP4…", "Writing MP4…") :
-            $"{ReplayBrowser.FloorLabel(room)}  ·  {room.Name}    ({i + 1}/{rooms.Count})";
+            $"{ReplayBrowser.FloorLabel(room)}  ·  {ReplayNames.Room(room)}    ({i + 1}/{rooms.Count})";
         double fraction = cardPages > 0 ? (double)cardPage / cardPages :
             ReplayPlayer.EventCount > 0 ? (double)ReplayPlayer.CurrentEvent / ReplayPlayer.EventCount : 0;
         bar.Value = finalizing ? 100 : (i + Math.Clamp(fraction, 0, 1)) * 100 / rooms.Count;

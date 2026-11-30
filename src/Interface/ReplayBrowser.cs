@@ -43,6 +43,7 @@ internal sealed class ReplayBrowser
     internal ReplayBrowser(SceneTree tree, string? initialRun, int? initialRoom)
     {
         this.tree = tree;
+        Window.Theme = WindowTheme();
         this.initialRun = initialRun;
         this.initialRoom = initialRoom;
         Window.Title = T("回放尖塔", "Replay the Spire");
@@ -106,11 +107,12 @@ internal sealed class ReplayBrowser
         Expand(body);
         page.AddChild(body);
         body.AddChild(detail);
-        var bottom = Row();
+        var bottom = new HFlowContainer();
         page.AddChild(bottom);
         status.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         status.Name = "ExportStatus";
-        bottom.AddChild(status);
+        page.AddChild(status);
+        page.MoveChild(status, bottom.GetIndex());
         retryCatalog = Action(T("重试读取", "Retry loading"), () => retryRead?.Invoke());
         retryCatalog.Hide();
         bottom.AddChild(retryCatalog);
@@ -189,7 +191,7 @@ internal sealed class ReplayBrowser
             catalog = loaded; // ReplayStore already returns most recent first.
             runs.Clear();
             foreach (var item in catalog)
-                runs.AddItem($"{item.StartedUtc.ToLocalTime():yyyy-MM-dd HH:mm}    {item.Character}    {ResultText(item.Result)}");
+                runs.AddItem($"{item.StartedUtc.ToLocalTime().ToString("g", ReplayText.Culture)}    {ReplayNames.Character(item)}    {ResultText(item.Result)}");
             runs.Disabled = catalog.Count == 0;
             if (catalog.Count == 0)
             {
@@ -250,7 +252,7 @@ internal sealed class ReplayBrowser
         compatibility.TooltipText = explanation?.Details ?? "";
         RefreshStorage(run, metadata.Text);
         rooms.Clear();
-        foreach (var item in run.Rooms) rooms.AddItem($"{FloorLabel(item)}   {RoomName(item.Name)}");
+        foreach (var item in run.Rooms) rooms.AddItem($"{FloorLabel(item)}   {ReplayNames.Room(item)}");
         rooms.Disabled = run.Rooms.Count == 0;
         if (rooms.Disabled)
         {
@@ -376,7 +378,7 @@ internal sealed class ReplayBrowser
 
         int numTurns = events.Select(e => e.Turn).DefaultIfEmpty(0).Max();
         string summary = T("本层时间线", "Floor timeline");
-        if (numTurns > 0) summary += $"    ·    {T($"{numTurns} 回合", $"{numTurns} turns")}";
+        if (numTurns > 0) summary += $"    ·    {F("{0} 回合", "{0} turns", numTurns)}";
         var filter = new OptionButton { Name = "TimelineFilter" };
         StyleButton(filter);
         filter.AddItem(T("全部记录", "All records"));
@@ -391,6 +393,7 @@ internal sealed class ReplayBrowser
         list.ItemSelected += i => jump.Disabled = play.Disabled ||
             activeRoom.HasCombat && events[list.GetItemMetadata((int)i).AsInt32()].Turn <= 0;
         list.ItemActivated += _ => { if (!jump.Disabled) PlaySelected(list); };
+        jump.SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd;
         detail.AddChild(jump);
         filter.ItemSelected += i => Fill((int)i);
         Fill(0);
@@ -473,6 +476,7 @@ internal sealed class ReplayBrowser
             inspect.Disabled = true;
             list.ItemSelected += _ => inspect.Disabled = false;
             list.ItemActivated += _ => OpenSelected();
+            inspect.SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd;
             detail.AddChild(inspect);
             list.GrabFocus();
         }
@@ -480,11 +484,12 @@ internal sealed class ReplayBrowser
     }
 
     private static string CardName(IGrouping<string, Occurrence> g) =>
-        g.FirstOrDefault(x => x.Event.Kind is "play" or "auto" or "draw")?.Event.Label ?? g.Key;
+        ReplayNames.Card(g.Key, g.FirstOrDefault(x => x.Event.Kind is "play" or "auto" or "draw")?.Event.Label ?? g.Key);
 
     private Button BackToTimeline()
     {
         var back = Action(T("返回本层时间线", "Back to floor timeline"), Timeline);
+        back.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
         back.Name = "BackToTimeline";
         return back;
     }
@@ -495,6 +500,7 @@ internal sealed class ReplayBrowser
         var entries = group.ToList();
         Clear(detail);
         var back = Action(T("返回全局卡牌统计", "Back to card totals"), CardTotals);
+        back.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
         back.Name = "BackToCards";
         detail.AddChild(back);
         var list = NewList(CardName(group));
@@ -511,6 +517,7 @@ internal sealed class ReplayBrowser
         jump.Disabled = true;
         list.ItemSelected += i => jump.Disabled = !entries[(int)i].Room.HasCombat || ReplayStore.CheckCompatibility(run) != null;
         list.ItemActivated += _ => { if (!jump.Disabled) jump.EmitSignal(BaseButton.SignalName.Pressed); };
+        jump.SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd;
         detail.AddChild(jump);
     }
 
@@ -526,7 +533,8 @@ internal sealed class ReplayBrowser
         Expand(list);
         Typeface(list);
         list.AddThemeConstantOverride("v_separation", 8);
-        list.AddThemeStyleboxOverride("panel", Box(Ink, Line, 8, 8));
+        list.AddThemeColorOverride("font_selected_color", Gold);
+        list.AddThemeStyleboxOverride("panel", PanelSkin(Ink, 8));
         detail.AddChild(list);
         return list;
     }
@@ -697,7 +705,7 @@ internal sealed class ReplayBrowser
         {
             Access = FileDialog.AccessEnum.Filesystem, FileMode = FileDialog.FileModeEnum.OpenFile,
             Title = T("导入回放", "Import replay"), Transient = true, Exclusive = true,
-            Filters = ["*.spireplay;Replay the Spire", "*;All files"]
+            Filters = ["*.spireplay;" + T("回放尖塔", "Replay the Spire"), "*;" + T("所有文件", "All files")]
         };
         Window.AddChild(dialog);
         dialog.FileSelected += async path =>
@@ -744,7 +752,7 @@ internal sealed class ReplayBrowser
 
     private static string Describe(ReplayEvent e)
     {
-        if (e.Kind == "turn" && e.Turn > 0) return T($"第 {e.Turn} 回合", $"Turn {e.Turn}");
+        if (e.Kind == "turn" && e.Turn > 0) return F("第 {0} 回合", "Turn {0}", e.Turn);
         var kind = e.Kind switch
         {
             "play" => T("出牌", "Play"), "auto" => T("自动出牌", "Auto play"),
@@ -754,13 +762,13 @@ internal sealed class ReplayBrowser
             "camp" => T("营火", "Camp"), "reward" => T("奖励", "Reward"), "event" => T("事件", "Event"),
             "turn" => T("回合", "Turn"), "treasure" => T("宝箱", "Treasure"), _ => e.Kind
         };
-        var turn = e.Turn > 0 ? $"{T("回合", "Turn")} {e.Turn}   " : "";
+        var turn = e.Turn > 0 ? F("第 {0} 回合", "Turn {0}", e.Turn) + "   " : "";
         var amount = e.Kind is "damage" or "blocked" or "block" ? $"  {e.Amount}" : "";
         var time = e.DecisionSeconds is double seconds ? $"    {seconds:0.0} {T("秒", "s")}" : "";
-        return $"{turn}{kind}  ·  {e.Label}{amount}{time}";
+        return $"{turn}{kind}  ·  {ReplayNames.Event(e)}{amount}{time}";
     }
 
-    internal static string FloorLabel(RoomInfo room) => T($"第 {room.Floor} 层", $"Floor {room.Floor}");
+    internal static string FloorLabel(RoomInfo room) => F("第 {0} 层", "Floor {0}", room.Floor);
 
     internal static string RoomName(string name) => name.ToLowerInvariant() switch
     {

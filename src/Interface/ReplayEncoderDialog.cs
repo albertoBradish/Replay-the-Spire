@@ -25,6 +25,7 @@ internal static class ReplayEncoderDialog
         help.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         form.AddChild(help);
         var bar = new ProgressBar { ShowPercentage = false, CustomMinimumSize = new Vector2(0, 8), Visible = false };
+        StyleProgress(bar);
         form.AddChild(bar);
         var download = new Button { Text = T("下载 FFmpeg（约 106 MiB）", "Download FFmpeg (about 106 MiB)"), Name = "DownloadEncoder" };
         var choose = new Button { Text = T("选择已安装的 ffmpeg.exe", "Choose an installed ffmpeg.exe"), Name = "ChooseEncoder" };
@@ -62,7 +63,7 @@ internal static class ReplayEncoderDialog
                 if ((int)bar.Value == percent) return;
                 bar.Value = percent;
                 help.Text = percent == 100 ? T("正在准备编码器…", "Preparing the encoder…") :
-                    T($"正在下载 FFmpeg · {percent}%", $"Downloading FFmpeg · {percent}%");
+                    F("正在下载 FFmpeg · {0}%", "Downloading FFmpeg · {0}%", percent);
             });
             try
             {
@@ -92,7 +93,7 @@ internal static class ReplayEncoderDialog
             {
                 Title = T("选择 FFmpeg 编码器", "Choose the FFmpeg executable"),
                 Access = FileDialog.AccessEnum.Filesystem, FileMode = FileDialog.FileModeEnum.OpenFile,
-                Transient = true, Exclusive = true, Filters = ["ffmpeg.exe;FFmpeg", "*;All files"]
+                Transient = true, Exclusive = true, Filters = ["ffmpeg.exe;FFmpeg", "*;" + T("所有文件", "All files")]
             };
             popup.AddChild(picker);
             picker.FileSelected += path =>

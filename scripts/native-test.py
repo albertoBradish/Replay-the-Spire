@@ -13,7 +13,7 @@ import time
 ROOT = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser()
 parser.add_argument("game", type=Path)
-parser.add_argument("phase", choices=["prepare", "record", "watch", "journey-record", "journey-watch", "video-room", "video-run", "video-cancel", "video-hd", "video-sync", "video-muted-mix", "video-muted", "timing", "timing-watch", "campaign-record", "campaign-watch", "ordinary-record", "ordinary-watch", "campaign-album", "campaign-film", "characters-record", "characters-watch", "modded-record", "modded-watch", "control", "choices-record", "choices-watch", "damage-record", "reward-record", "reward-watch", "facilities-record", "facilities-watch", "event-battle-record", "event-battle-watch", "event-grid-record", "event-grid-watch", "crystal-record", "crystal-watch", "courier-record", "courier-watch", "merchant-record", "merchant-watch", "resume-record", "resume-watch", "transfer", "foreign-transfer", "forum-album", "sample-album", "manual"])
+parser.add_argument("phase", choices=["prepare", "history-record", "history-watch", "record", "watch", "journey-record", "journey-watch", "video-room", "video-run", "video-cancel", "video-hd", "video-sync", "video-muted-mix", "video-muted", "timing", "timing-watch", "campaign-record", "campaign-watch", "ordinary-record", "ordinary-watch", "campaign-album", "campaign-film", "characters-record", "characters-watch", "modded-record", "modded-watch", "control", "choices-record", "choices-watch", "damage-record", "reward-record", "reward-watch", "facilities-record", "facilities-watch", "event-battle-record", "event-battle-watch", "event-grid-record", "event-grid-watch", "crystal-record", "crystal-watch", "courier-record", "courier-watch", "merchant-record", "merchant-watch", "resume-record", "resume-watch", "transfer", "foreign-transfer", "forum-album", "sample-album", "manual"])
 parser.add_argument("--name", default="acceptance")
 parser.add_argument("--candidate", type=Path, help="Stage and test this exact packaged plugin directory")
 parser.add_argument("--extra-mod", type=Path, action="append", default=[], help="Copy an optional local mod into a new isolated test session")
@@ -22,6 +22,7 @@ parser.add_argument("--gpu-index", type=int, help="Select and verify the Godot D
 parser.add_argument("--import-file", type=Path, help="Portable replay for the cross-profile transfer phase")
 parser.add_argument("--no-build", action="store_true", help="Run the exact staged binaries again")
 parser.add_argument("--refresh-plugin", action="store_true", help="Keep the staged native test driver and rebuild only the plugin")
+parser.add_argument("--language", default="zhs", help="Game locale for this isolated profile")
 args = parser.parse_args()
 if args.gpu_index is not None and args.gpu_index < 0:
     parser.error("--gpu-index must be nonnegative")
@@ -110,7 +111,7 @@ if not manual or (runtime / "mods/ReplayHarness/ReplayHarness.dll").is_file():
     mods.append("ReplayHarness")
 settings.update(schema_version=8, seen_ea_disclaimer=True, skip_intro_logo=True, volume_master=0.0,
                 fullscreen=False, window_size={"X": 1280, "Y": 720},
-                language="zhs", mod_settings=dict(mods_enabled=True, mod_list=[
+                language=args.language, mod_settings=dict(mods_enabled=True, mod_list=[
                     dict(id=n, is_enabled=True, source="mods_directory") for n in mods]))
 settings_file.write_text(json.dumps(settings), encoding="utf-8")
 if args.phase == "prepare":

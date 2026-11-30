@@ -82,22 +82,44 @@ public static class ReplayStore
             throw new InvalidDataException("Unsupported run index.");
     }
 
-    public static void BeginRun(string runKey, string character, string version, string seed)
+    internal static string RunKey(long start, string seed, string characterId, string version, string mods) =>
+        string.Join("\u001f", start, seed, characterId, version, mods);
+
+    internal static string RunId(string key) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(key)))[..32];
+
+    internal static RunInfo? FindRun(string id)
+    {
+        lock (Gate)
+        {
+            if (!File.Exists(Path.Combine(RunPath(id), "run.json"))) return null;
+            try { return ReadIndex(id); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or InvalidDataException)
+            { report(ex); return null; }
+        }
+    }
+
+    public static void BeginRun(string runKey, string character, string version, string seed) =>
+        BeginRun(runKey, character, version, seed, null);
+
+    internal static void BeginRun(string runKey, string character, string version, string seed, string? characterId)
     {
         lock (Gate)
         {
             FlushPending();
-            string id = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(runKey)))[..32];
+            string id = RunId(runKey);
             var dir = RunPath(id);
             Directory.CreateDirectory(dir);
             active = File.Exists(Path.Combine(dir, "run.json")) ? ReadIndex(id) : new RunInfo
             { Id = id, Character = character, Build = version, Seed = seed, Mods = mods() };
+            active.CharacterId ??= characterId;
             room = -1;
             WriteIndex(active);
         }
     }
 
-    public static void BeginRoom(int floor, string name)
+    public static void BeginRoom(int floor, string name) => BeginRoom(floor, name, null);
+
+    internal static void BeginRoom(int floor, string name, string? modelId)
     {
         lock (Gate)
         {
@@ -105,7 +127,7 @@ public static class ReplayStore
             FlushPending();
             room = active.Rooms.Count;
             if (room >= 4096) { room = -1; return; }
-            active.Rooms.Add(new RoomInfo(room, floor, name));
+            active.Rooms.Add(new RoomInfo(room, floor, name) { ModelId = modelId });
             WriteIndex(active);
         }
     }

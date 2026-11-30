@@ -174,7 +174,8 @@ public static class NativeRun
                 }
                 GD.Print("REPLAY_" + phase.Replace('-', '_').ToUpperInvariant() + "_PASS");
             }
-            else if (phase == "record")
+            else if (phase == "history-watch") await HistoryUiAcceptance.WatchAsync(menu, evidence);
+            else if (phase is "record" or "history-record")
             {
                 SaveManager.Instance.Progress.EnableFtues = false;
                 var hero = ModelDb.Character<Ironclad>();
@@ -201,6 +202,12 @@ public static class NativeRun
                 RunManager.Instance.ActionQueueSynchronizer.RequestEnqueue(again);
                 await Wait(() => again.CompletionTask.IsCompleted, "second attack resolved");
                 await Settle(0.5);
+                if (phase == "history-record")
+                {
+                    int previous = SaveManager.Instance.GetRunHistoryCount();
+                    RunManager.Instance.Abandon();
+                    await Wait(() => SaveManager.Instance.GetRunHistoryCount() > previous, "native history committed");
+                }
                 await game.ReturnToMainMenu();
                 ReplayStore.Flush();
                 var recorded = ReplayStore.ListRuns().First(r => r.Seed == "REPLAYPROOF");
@@ -208,7 +215,7 @@ public static class NativeRun
                 var room = ReplayStore.LoadRoom(recorded.Id, battle.Index);
                 Check(room.Combat is {Length: > 0} && room.Events.Count(e => e.Kind == "play") >= 2 && room.Events.Any(e => e.Kind == "damage"), "native combat and direct stats");
                 Check(File.Exists(ReplayStore.Export(recorded.Id)), "portable file");
-                GD.Print("REPLAY_RECORD_PASS");
+                GD.Print(phase == "record" ? "REPLAY_RECORD_PASS" : "REPLAY_HISTORY_RECORD_PASS");
             }
             else
             {

@@ -6,8 +6,10 @@
 
 1. 在游戏主菜单查看版本号，选用对应版本的安装包。当前目标为 Windows 版 `0.111.1` 和 `0.113.1`。从源码安装时，可用下方的构建命令生成对应的 ZIP。
 2. 将压缩包中的 `SpireReplay` 文件夹解压到游戏的 `mods` 目录，在游戏的模组菜单启用 **Replay the Spire / 回放尖塔**，按游戏提示重启。
-3. 开始一局单人游戏。回到主菜单，点击 **回放尖塔**，选择对局与楼层。录制随游戏开始，平时无需操作。
+3. 开始一局单人游戏，模组会自动录制。对局结束后，在 **图鉴 → 历史记录** 打开这局，点选路径上的楼层，再选回合和卡牌，点击 **观看此刻**。退出播放会回到刚才选中的楼层和回合。主菜单的 **回放尖塔** 可打开回放库，也能导入他人分享的记录。
 4. 从时间线双击一条战斗记录，定位到对应节点。播放条可以暂停、单步、选择回合或楼层，支持 0.5×、1×、2× 和 4×。打开 **保留思考时间** 可以按录制时的决策节奏观看。
+
+回放界面随游戏切换语言。模组专用文案提供简体中文、繁体中文、英语、日语和德语；其他语言使用游戏自带的名称和术语，专用文案回退到英语。旧记录缺少模型编号时保留录制时的名称。
 
 **全局卡牌统计** 按卡牌种类汇总抽到、手动打出、自动打出、实际扣除的敌方生命和获得的格挡。选中卡牌可以展开记录并跳回对应战斗。同名卡牌的多张副本合并统计。收益归属采用游戏报告的直接来源。
 
@@ -40,6 +42,6 @@ dotnet run --project tests/Storage/StorageTests.csproj -c Release
 
 ## English
 
-Replay the Spire records single-player runs in Slay the Spire 2. Open **Replay the Spire** from the main menu to watch the original game simulate a recorded floor. Pause, step, jump to a decision, review per-card totals, or export a floor or run as a video or illustrated forum post. Share a `.spireplay` file with players on the same game build and mod set.
+Replay the Spire records single-player runs in Slay the Spire 2. Open a recorded run in **Compendium → Run History**, select a floor and turn, then choose **Watch moment**. The main-menu **Replay the Spire** entry opens the full library for imports and exports. Pause, step, jump to a decision, review per-card totals, or export a floor or run as a video or illustrated forum post. Share a `.spireplay` file with players on the same game build and mod set.
 
 Extract `SpireReplay/` to the game's `mods/` directory, enable the mod in-game and restart. Sound MP4 export uses FFmpeg and Windows process audio capture. Source code is licensed under [GPL-3.0-only](LICENSE).

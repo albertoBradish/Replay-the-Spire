@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using SpireReplay.Interface;
+using static SpireReplay.Interface.ReplayStyle;
 using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Assets;
@@ -67,7 +69,7 @@ internal sealed class ReplaySession(byte[] data, CombatReplay replay, int target
     internal int Decision { get; private set; }
     internal int CombatDecision => RoomEvents == null ? Decision - timeline.Before.Length : 0;
     internal int Turn => RoomEvents != null ? 0 : CombatManager.Instance.DebugOnlyGetState()?.RoundNumber ?? lastTurn;
-    internal string Status { get; private set; } = "正在载入战斗";
+    internal string Status { get; private set; } = T("正在载入战斗", "Loading combat");
 
     internal async Task StartAsync(bool warmCharacter, bool warmAct)
     {
@@ -140,7 +142,7 @@ internal sealed class ReplaySession(byte[] data, CombatReplay replay, int target
             await Until(() => !manager.ActionExecutor.IsPaused);
         }
         Ready = true;
-        Status = seeking ? "正在定位" : "播放中";
+        Status = seeking ? T("正在定位", "Seeking") : T("播放中", "Playing");
         RefreshClock();
         if (galleryCapture)
             GD.Print($"[SpireReplay] Gallery room floor={run.TotalFloor} preload_ms={preloadMilliseconds:F0} restore_ms={Stopwatch.GetElapsedTime(restoreStarted).TotalMilliseconds:F0}");
@@ -175,7 +177,7 @@ internal sealed class ReplaySession(byte[] data, CombatReplay replay, int target
         nextPhotoDecision = null;
         seeking = false;
         Paused = paused;
-        Status = paused ? "已暂停" : "播放中";
+        Status = paused ? T("已暂停", "Paused") : T("播放中", "Playing");
         RefreshClock();
     }
 
@@ -321,7 +323,7 @@ internal sealed class ReplaySession(byte[] data, CombatReplay replay, int target
                 await PlayChoicesAsync(run, timeline.After);
             }
             Finished = true;
-            Status = Verified ? $"已播完 · {verifiedCount} 个状态校验通过" : "已播完 · 无状态校验";
+            Status = Verified ? F("已播完 · {0} 个状态校验通过", "Finished · {0} state checks passed", verifiedCount) : T("已播完 · 无状态校验", "Finished · No state checks");
         }
         catch (OperationCanceledException) when (Closing) { return; }
         catch (Exception error)
@@ -356,7 +358,7 @@ internal sealed class ReplaySession(byte[] data, CombatReplay replay, int target
         {
             await PlayChoicesAsync(run, timeline);
             Finished = true;
-            Status = timeline.Count > 0 ? "房间记录已播完 · " + timeline[^1].Label : "房间入口";
+            Status = timeline.Count > 0 ? F("房间记录已播完 · {0}", "Room complete · {0}", ReplayNames.Event(timeline[^1])) : T("房间入口", "Room entry");
         }
         catch (OperationCanceledException) when (Closing) { return; }
         catch (Exception error)
@@ -388,7 +390,7 @@ internal sealed class ReplaySession(byte[] data, CombatReplay replay, int target
             if (nextPhotoDecision <= Decision + 1 || seeking && targetDecision >= 0 && Decision + 1 >= targetDecision || stepToNext && Decision > stepFrom)
             {
                 SetPaused(true);
-                Status = $"第 {Decision + 1} 个节点 · {entry.Label}";
+                Status = F("第 {0} 个节点 · {1}", "Decision {0} · {1}", Decision + 1, ReplayNames.Event(entry));
             }
             await Until(() => true);
             if (entry.DecisionSeconds is double seconds && double.IsFinite(seconds) && seconds > 0)
@@ -399,7 +401,7 @@ internal sealed class ReplaySession(byte[] data, CombatReplay replay, int target
             var entry = timeline[index];
             if (animated) NativeChoiceCount++;
             else CaptionChoiceCount++;
-            Status = (animated ? "选择 · " : "记录 · ") + entry.Label;
+            Status = (animated ? T("选择", "Choice") : T("记录", "Record")) + " · " + entry.Label;
             caption ??= new DecisionCaption(tree);
             caption.Show(entry, animated);
             Decision++;

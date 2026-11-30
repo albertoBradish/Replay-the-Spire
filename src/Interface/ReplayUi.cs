@@ -12,6 +12,7 @@ public static class ReplayUi
 
     public static void Install(Harmony harmony)
     {
+        ReplayHistory.Install(harmony);
         harmony.Patch(AccessTools.Method(typeof(NMainMenu), nameof(NMainMenu._Ready)),
             postfix: new HarmonyMethod(typeof(ReplayUi), nameof(AttachEntry)));
     }
@@ -20,10 +21,18 @@ public static class ReplayUi
     {
         if (__instance.HasNode("ReplayTheSpireEntry")) return;
         var menu = __instance;
-        var button = Action(T("回放尖塔", "Replay the Spire"), () => Open(menu.GetTree()), true);
+        var button = Action(T("回放尖塔", "Replay the Spire"), () => Open(menu.GetTree()));
         Typeface(button, 22);
         button.Name = "ReplayTheSpireEntry";
         menu.AddChild(button);
+        var localization = MegaCrit.Sts2.Core.Localization.LocManager.Instance;
+        void UpdateLanguage()
+        {
+            button.Text = T("回放尖塔", "Replay the Spire");
+            Typeface(button, 22);
+        }
+        localization.SubscribeToLocaleChange(UpdateLanguage);
+        button.TreeExiting += () => localization.UnsubscribeToLocaleChange(UpdateLanguage);
         button.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.CenterBottom);
         button.OffsetLeft = -112;
         button.OffsetRight = 112;

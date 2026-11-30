@@ -1,4 +1,5 @@
 using Godot;
+using MegaCrit.Sts2.Core.Localization.Fonts;
 using MegaCrit.Sts2.Core.Localization;
 
 namespace SpireReplay.Interface;
@@ -7,17 +8,41 @@ internal static class ReplayStyle
 {
     internal static readonly Color Ink = new("151c23");
     internal static readonly Color Slate = new("26333e");
-    internal static readonly Color Raised = new("334450");
     internal static readonly Color Line = new("465664");
     internal static readonly Color Paper = new("f1eadc");
     internal static readonly Color Muted = new("bdc6ca");
     internal static readonly Color Gold = new("eac17b");
-    private static readonly Font Font = new SystemFont
-    {
-        FontNames = ["Microsoft YaHei UI", "PingFang SC", "Noto Sans CJK SC", "DejaVu Sans"],
-    };
+    internal static string T(string zh, string en) => ReplayText.Translate(zh, en);
+    internal static string F(string zh, string en, params object[] values) =>
+        string.Format(ReplayText.Culture, T(zh, en), values);
 
-    internal static string T(string zh, string en) => LocManager.Instance?.Language is "zhs" or "zht" ? zh : en;
+    // Both supported builds ship these textures at the same paths. Godot reuses the
+    // game's resource cache; no scene is instantiated and no textures are copied.
+    private static readonly Lazy<Texture2D> Primary = new(() => GD.Load<Texture2D>("res://images/packed/combat_ui/end_turn_button.png"));
+    private static readonly Lazy<Texture2D> Secondary = new(() => GD.Load<Texture2D>("res://images/ui/reward_screen/reward_skip_button.png"));
+    private static readonly Lazy<Texture2D> Tip = new(() => GD.Load<Texture2D>("res://images/ui/hover_tip.png"));
+    private static readonly Lazy<Font> LatinBody = new(() => GD.Load<Font>("res://themes/kreon_regular_glyph_space_one.tres"));
+    private static readonly Lazy<Font> LatinHeading = new(() => GD.Load<Font>("res://themes/kreon_bold_glyph_space_two.tres"));
+    private static Font GameFont(bool bold) => FontManager.GetSubstituteFont(LocManager.Instance.Language, bold ? FontType.Bold : FontType.Regular)
+        ?? (bold ? LatinHeading.Value : LatinBody.Value);
+
+    internal static Theme WindowTheme() => new() { DefaultFont = GameFont(false), DefaultFontSize = 16 };
+
+    private static StyleBoxTexture Plate(Texture2D image, Color tint, int insetX, int insetY, bool panel = false, bool trim = false)
+    {
+        var bounds = new Rect2(Vector2.Zero, image.GetSize());
+        if (trim)
+            bounds = new Rect2(bounds.Size * new Vector2(.08f, .15f), bounds.Size * new Vector2(.84f, .70f));
+        var box = new StyleBoxTexture
+        {
+            Texture = image, RegionRect = bounds, ModulateColor = tint,
+            TextureMarginLeft = panel ? 14 : 0, TextureMarginRight = panel ? 14 : 0,
+            TextureMarginTop = panel ? 10 : 0, TextureMarginBottom = panel ? 10 : 0,
+            ContentMarginLeft = insetX, ContentMarginRight = insetX,
+            ContentMarginTop = insetY, ContentMarginBottom = insetY
+        };
+        return box;
+    }
 
     // Game controls are laid out in a 1920-wide canvas. Preserve text and target
     // sizes when it is displayed in a smaller window.
@@ -41,7 +66,7 @@ internal static class ReplayStyle
 
     internal static void Typeface(Control control, int size = 16)
     {
-        control.AddThemeFontOverride("font", Font);
+        control.AddThemeFontOverride("font", GameFont(control is BaseButton || size >= 18));
         control.AddThemeFontSizeOverride("font_size", size);
         control.AddThemeColorOverride("font_color", Paper);
     }
@@ -50,10 +75,16 @@ internal static class ReplayStyle
     {
         Typeface(button);
         button.MouseDefaultCursorShape = Control.CursorShape.PointingHand;
-        button.AddThemeStyleboxOverride("normal", Box(accent ? new Color("4d4030") : Slate, accent ? Gold : Line));
-        button.AddThemeStyleboxOverride("hover", Box(Raised, Gold));
-        button.AddThemeStyleboxOverride("pressed", Box(Ink, Gold));
-        button.AddThemeStyleboxOverride("disabled", Box(Ink, Line));
+        var field = button is OptionButton;
+        var texture = field ? Tip.Value : accent ? Primary.Value : Secondary.Value;
+        button.Flat = false;
+        button.AddThemeStyleboxOverride("normal", Plate(texture, Colors.White, 17, 5, panel: field, trim: accent));
+        button.AddThemeStyleboxOverride("hover", Plate(texture, new Color(1.24f, 1.20f, 1.10f), 17, 5, panel: field, trim: accent));
+        button.AddThemeStyleboxOverride("pressed", Plate(texture, new Color(.73f, .79f, .79f), 17, 5, panel: field, trim: accent));
+        button.AddThemeStyleboxOverride("disabled", Plate(texture, new Color(.55f, .59f, .61f), 17, 5, panel: field, trim: accent));
+        button.AddThemeConstantOverride("outline_size", 3);
+        button.AddThemeColorOverride("font_outline_color", new Color("19292d"));
+        if (button is OptionButton picker) picker.Alignment = HorizontalAlignment.Left;
         var focus = Box(Colors.Transparent, Gold);
         focus.SetBorderWidthAll(2);
         button.AddThemeStyleboxOverride("focus", focus);
@@ -76,6 +107,7 @@ internal static class ReplayStyle
         {
             Text = text,
             MouseFilter = Control.MouseFilterEnum.Ignore,
+            VerticalAlignment = VerticalAlignment.Center,
             TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
         };
         Typeface(label, size);
@@ -97,11 +129,46 @@ internal static class ReplayStyle
         return box;
     }
 
+    internal static StyleBox PanelSkin(Color tint, int inset) =>
+        Plate(Tip.Value, tint == Ink ? new Color(.84f, .88f, .9f) : Colors.White, inset, inset, panel: true);
+
     internal static PanelContainer Panel(Color fill, int inset = 12)
     {
         var panel = new PanelContainer();
-        panel.AddThemeStyleboxOverride("panel", Box(fill, Line, inset, inset));
+        panel.AddThemeStyleboxOverride("panel", PanelSkin(fill, inset));
         return panel;
+    }
+
+    internal static void StyleToggle(Button control)
+    {
+        control.ToggleMode = true;
+        control.Flat = true;
+        control.AddThemeConstantOverride("icon_max_width", 20);
+        Typeface(control, 14);
+        var off = GD.Load<Texture2D>("res://images/atlases/ui_atlas.sprites/checkbox_unticked.tres");
+        var on = GD.Load<Texture2D>("res://images/atlases/ui_atlas.sprites/checkbox_ticked.tres");
+        control.Icon = control.ButtonPressed ? on : off;
+        control.Toggled += pressed => control.Icon = pressed ? on : off;
+    }
+
+    private static StyleBoxTexture Gauge(bool filled)
+    {
+        var texture = GD.Load<Texture2D>(filled ? "res://images/ui/combat/health_bar.png" : "res://images/ui/combat/health_bar_bg.png");
+        return Plate(texture, filled ? Gold : Colors.White, 2, 3);
+    }
+
+    internal static void StyleProgress(ProgressBar bar)
+    {
+        bar.AddThemeStyleboxOverride("background", Gauge(false));
+        bar.AddThemeStyleboxOverride("fill", Gauge(true));
+    }
+
+    internal static void StyleTimeline(HSlider slider)
+    {
+        slider.AddThemeStyleboxOverride("slider", Gauge(false));
+        var fill = Gauge(true);
+        slider.AddThemeStyleboxOverride("grabber_area", fill);
+        slider.AddThemeStyleboxOverride("grabber_area_highlight", fill);
     }
 
     internal static void Expand(Control control)

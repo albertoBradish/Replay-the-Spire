@@ -11,6 +11,7 @@
     <GameDataDir Condition="'$(GameDataDir)' == ''">$(STS2_GAME_DIR)/data_sts2_windows_x86_64</GameDataDir>
   </PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="Interface/ReplayStrings.tsv" LogicalName="SpireReplay.ReplayStrings.tsv" />
     <Reference Include="sts2" HintPath="$(GameDataDir)/sts2.dll" Private="false" />
     <Reference Include="GodotSharp" HintPath="$(GameDataDir)/GodotSharp.dll" Private="false" />
     <Reference Include="0Harmony" HintPath="$(GameDataDir)/0Harmony.dll" Private="false" />

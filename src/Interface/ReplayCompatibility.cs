@@ -11,8 +11,7 @@ internal static class ReplayCompatibility
         if (!gameChanged && !modsChanged) return null;
         var reasons = new List<string>();
         if (gameChanged)
-            reasons.Add(T($"游戏版本不同 · 录制 {run.Build}，当前 {currentBuild}",
-                $"Game build differs · recorded {run.Build}, installed {currentBuild}"));
+            reasons.Add(F("游戏版本不同 · 录制 {0}，当前 {1}", "Game build differs · recorded {0}, installed {1}", run.Build, currentBuild));
         if (modsChanged)
         {
             var recorded = Modules(run.Mods);
@@ -22,20 +21,19 @@ internal static class ReplayCompatibility
             {
                 if (!recorded.TryGetValue(id, out var past))
                 {
-                    reasons.Add(T($"当前另有 {installed[id].Label}", $"{installed[id].Label} is installed only on this system"));
+                    reasons.Add(F("当前另有 {0}", "{0} is installed only on this system", installed[id].Label));
                 }
                 else if (!installed.TryGetValue(id, out var now))
                 {
-                    reasons.Add(T($"当前缺少 {past.Label}", $"Missing {past.Label}"));
+                    reasons.Add(F("当前缺少 {0}", "Missing {0}", past.Label));
                 }
                 else if (past.Version != now.Version)
                 {
-                    reasons.Add(T($"{id} 版本不同（录制 {past.Version}，当前 {now.Version}）",
-                        $"{id} version differs (recorded {past.Version}, installed {now.Version})"));
+                    reasons.Add(F("{0} 版本不同（录制 {1}，当前 {2}）", "{0} version differs (recorded {1}, installed {2})", id, past.Version, now.Version));
                 }
                 else if (past.Fingerprint != now.Fingerprint)
                 {
-                    reasons.Add(T($"{past.Label} 构建不同", $"{past.Label} build differs"));
+                    reasons.Add(F("{0} 构建不同", "{0} build differs", past.Label));
                 }
             }
             if (before == reasons.Count) reasons.Add(T("模组加载顺序不同", "Mod load order differs"));
@@ -43,7 +41,7 @@ internal static class ReplayCompatibility
         string hint = T("可查看时间线和卡牌统计", "Timeline and card totals are available");
         string primary = reasons[0];
         if (primary.Length > 100) primary = primary[..97] + "…";
-        string more = reasons.Count > 1 ? T($"（另有 {reasons.Count - 1} 项）", $" (+{reasons.Count - 1} more)") : "";
+        string more = reasons.Count > 1 ? F("（另有 {0} 项）", " (+{0} more)", reasons.Count - 1) : "";
         return ($"{primary}{more} · {hint}", string.Join("\n", reasons.Append(hint)));
     }
 

@@ -19,6 +19,17 @@ namespace SpireReplay.Interface;
 internal sealed class ReplayToolbar
 {
     private readonly SceneTree tree;
+    private readonly Action<RoomInfo, int?>? returnToHistory;
+    private readonly VBoxContainer dock = Column(2);
+    private readonly HBoxContainer compactHead = Row(6);
+    private readonly Label compactPosition = Text("", 22);
+    private readonly Button compactRate;
+    private readonly Button dockPlay;
+    private readonly Button dockStep;
+    private readonly HSlider scrub = new() { Name = "ReplayTimeline", Step = 1, MinValue = 1, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+    private Control? covered;
+    private bool dragging;
+    private bool cleanFrame;
     private readonly RunInfo run;
     private RoomInfo room;
     private readonly CanvasLayer layer = new() { Layer = 101, ProcessMode = Node.ProcessModeEnum.Always };
@@ -34,7 +45,7 @@ internal sealed class ReplayToolbar
     private readonly Button cancelAlbum;
     private readonly OptionButton speed = new();
     private readonly OptionButton floors = new();
-    private readonly CheckButton continuousPlay = new();
+    private readonly Button continuousPlay = new();
     private readonly PanelContainer summary = Panel(Ink, 16);
     private readonly VBoxContainer summaryBody = Column();
     private readonly PanelContainer panel = Panel(Ink, 8);
@@ -53,8 +64,12 @@ internal sealed class ReplayToolbar
     private static readonly double[] Speeds = [0.5, 1, 2, 4];
 
     internal ReplayToolbar(SceneTree tree, RunInfo run, RoomInfo room, bool continuous)
+        : this(tree, run, room, continuous, null) { }
+
+    internal ReplayToolbar(SceneTree tree, RunInfo run, RoomInfo room, bool continuous, Action<RoomInfo, int?>? returnToHistory)
     {
         this.tree = tree;
+        this.returnToHistory = returnToHistory;
         this.run = run;
         this.room = room;
         turns = ReplayStore.LoadEvents(run.Id, room.Index).Where(e => e.Turn > 0).Select(e => e.Turn).Distinct().Order().ToArray();
@@ -63,6 +78,32 @@ internal sealed class ReplayToolbar
         layer.AddChild(inputShield);
         inputShield.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         inputShield.GuiInput += input => { if (input is InputEventMouseButton) inputShield.AcceptEvent(); };
+        layer.AddChild(compactHead);
+        compactHead.Hide();
+        compactHead.AddChild(compactPosition);
+        compactPosition.AddThemeColorOverride("font_color", Gold);
+        compactPosition.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        compactRate = Action("1×", () => {
+            var index = (Array.IndexOf(Speeds, ReplayPlayer.Speed) + 1) % Speeds.Length;
+            ReplayPlayer.SetSpeed(Speeds[index]);
+            speed.Select(index);
+        });
+        compactHead.AddChild(compactRate);
+        compactHead.AddChild(Action(T("展开", "Show"), Toggle));
+        var leave = Action(returnToHistory == null ? T("返回回放库", "Library") : T("返回历史", "Back to history"), Leave);
+        compactHead.AddChild(leave);
+        layer.AddChild(dock);
+        dockPlay = Action("", () => ReplayPlayer.SetPaused(!ReplayPlayer.IsPaused), true);
+        dockStep = Action(T("下一手", "Step"), () => ReplayPlayer.Step());
+        dockPlay.Name = "CompactReplayPlay";
+        dockStep.Name = "CompactReplayStep";
+        Typeface(dockPlay, 24);
+        Typeface(dockStep, 23);
+        dockPlay.CustomMinimumSize = new Vector2(0, 60);
+        dockStep.CustomMinimumSize = new Vector2(0, 48);
+        dock.AddChild(dockPlay);
+        dock.AddChild(dockStep);
+        dock.Hide();
         layer.AddChild(summary);
         summary.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.Center);
         summary.OffsetLeft = -240; summary.OffsetRight = 240;
@@ -80,7 +121,7 @@ internal sealed class ReplayToolbar
         head.AddChild(position);
         collapse = Action(T("收起", "Hide"), Toggle);
         collapse.Name = "CollapseReplay";
-        exit = Action(T("返回回放库", "Library"), Leave);
+        exit = Action(returnToHistory == null ? T("返回回放库", "Library") : T("返回历史", "Back to history"), Leave);
         exit.Name = "BackToLibrary";
         head.AddChild(collapse);
         head.AddChild(exit);
@@ -93,17 +134,17 @@ internal sealed class ReplayToolbar
         StyleButton(floors);
         floors.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         floors.FitToLongestItem = false;
-        foreach (var r in run.Rooms) floors.AddItem($"{ReplayBrowser.FloorLabel(r)}    {ReplayBrowser.RoomName(r.Name)}");
+        foreach (var r in run.Rooms) floors.AddItem($"{ReplayBrowser.FloorLabel(r)}    {ReplayNames.Room(r)}");
         floors.Select(run.Rooms.FindIndex(r => r.Index == room.Index));
         floors.ItemSelected += i => Go(run.Rooms[(int)i]);
         route.AddChild(floors);
         continuousPlay.Text = T("连续播放", "Autoplay floors");
-        Typeface(continuousPlay, 14);
+        StyleToggle(continuousPlay);
         continuousPlay.ButtonPressed = continuous;
         continuousPlay.Toggled += _ => advanceAfter = 0;
         route.AddChild(continuousPlay);
-        var timing = new CheckButton { Text = T("保留思考时间", "Keep decision times"), ButtonPressed = ReplayPlayer.OriginalTiming };
-        Typeface(timing, 14);
+        var timing = new Button { Text = T("保留思考时间", "Keep decision times"), ToggleMode = true, ButtonPressed = ReplayPlayer.OriginalTiming };
+        StyleToggle(timing);
         timing.Toggled += value => ReplayPlayer.OriginalTiming = value;
         route.AddChild(timing);
         sheet.AddChild(buttons);
@@ -124,7 +165,13 @@ internal sealed class ReplayToolbar
         buttons.AddChild(speed);
         snapshot = Action(T("截取此刻", "Save frame"), SaveFrame);
         buttons.AddChild(snapshot);
+        StyleTimeline(scrub);
+        sheet.AddChild(scrub);
+        scrub.TooltipText = T("定位决策节点", "Seek to a decision");
+        scrub.DragStarted += () => dragging = true;
+        scrub.DragEnded += changed => { dragging = false; if (changed) SeekDecision(); };
         sheet.AddChild(note);
+        if (returnToHistory != null) Toggle();
         note.Visible = false;
     }
 
@@ -175,12 +222,12 @@ internal sealed class ReplayToolbar
                 if (ReplayPlayer.IsActive) await ReplayPlayer.StopAsync();
                 summaryOnly = true;
                 Clear(summaryBody);
-                summaryBody.AddChild(Text($"{ReplayBrowser.FloorLabel(room)}  ·  {room.Name}", 21));
+                summaryBody.AddChild(Text($"{ReplayBrowser.FloorLabel(room)}  ·  {ReplayNames.Room(room)}", 21));
                 var list = new ItemList { CustomMinimumSize = new Vector2(340, 160) };
                 Typeface(list);
                 summaryBody.AddChild(list);
                 foreach (var e in data.Events)
-                    list.AddItem(e.DecisionSeconds.HasValue ? $"{e.Label}    {e.DecisionSeconds:F1} s" : e.Label);
+                    list.AddItem(e.DecisionSeconds.HasValue ? $"{ReplayNames.Event(e)}    {e.DecisionSeconds:F1} s" : ReplayNames.Event(e));
                 if (list.ItemCount == 0) list.AddItem(T("本层没有决策记录。", "No recorded choices on this floor."));
                 summary.Visible = true;
                 Feedback(T("楼层决策记录", "Recorded floor decisions"));
@@ -215,8 +262,8 @@ internal sealed class ReplayToolbar
             InputEventJoypadButton { Pressed: true } j => j.ButtonIndex switch
             {
                 JoyButton.A => Key.Enter, JoyButton.B => Key.Escape,
-                JoyButton.DpadLeft or JoyButton.DpadUp => Key.Left,
-                JoyButton.DpadRight or JoyButton.DpadDown => Key.Right, _ => Key.None
+                JoyButton.DpadLeft => Key.Left, JoyButton.DpadUp => Key.Up,
+                JoyButton.DpadRight => Key.Right, JoyButton.DpadDown => Key.Down, _ => Key.None
             },
             _ => Key.None
         };
@@ -232,17 +279,24 @@ internal sealed class ReplayToolbar
             ReplayPlayer.SetPaused(!ReplayPlayer.IsPaused);
             return;
         }
+        var focused = tree.Root.GuiGetFocusOwner();
+        if (focused == scrub && scrub.Editable && key is Key.Left or Key.Right or Key.Home or Key.End)
+        {
+            scrub.Value = key switch { Key.Left => scrub.Value - 1, Key.Right => scrub.Value + 1, Key.Home => scrub.MinValue, _ => scrub.MaxValue };
+            SeekDecision();
+            return;
+        }
         if (key is not (Key.Tab or Key.Left or Key.Right or Key.Up or Key.Down or Key.Enter or Key.KpEnter)) return;
-        var controls = panel.FindChildren("*", "BaseButton", true, false).OfType<BaseButton>()
-            .Where(b => b.IsVisibleInTree() && !b.Disabled).ToArray();
+        var controls = layer.FindChildren("*", "Control", true, false).OfType<Control>()
+            .Where(c => c.IsVisibleInTree() && (c is BaseButton { Disabled: false } || c == scrub && scrub.Editable)).ToArray();
         if (controls.Length == 0) return;
-        int current = Array.IndexOf(controls, tree.Root.GuiGetFocusOwner() as BaseButton);
+        int current = Array.IndexOf(controls, focused);
         if (current >= 0 && key is Key.Enter or Key.KpEnter)
         {
             var control = controls[current];
             if (control is OptionButton selector) selector.ShowPopup();
-            else if (control.ToggleMode) control.ButtonPressed = !control.ButtonPressed;
-            else control.EmitSignal(BaseButton.SignalName.Pressed);
+            else if (control is BaseButton { ToggleMode: true } toggle) toggle.ButtonPressed = !toggle.ButtonPressed;
+            else if (control is BaseButton action) action.EmitSignal(BaseButton.SignalName.Pressed);
             return;
         }
         bool back = key is Key.Left or Key.Up || key == Key.Tab && input is InputEventKey { ShiftPressed: true };
@@ -253,6 +307,7 @@ internal sealed class ReplayToolbar
     internal void Remove()
     {
         if (!GodotObject.IsInstanceValid(layer) || layer.IsQueuedForDeletion()) return;
+        RevealEndTurn();
         layer.Hide();
         layer.QueueFree();
     }
@@ -260,13 +315,48 @@ internal sealed class ReplayToolbar
     private void Refresh()
     {
         int turn = ReplayPlayer.CurrentTurn;
-        position.Text = room.HasCombat ? $"{T("回合", "Turn")} {turn}    ·    {ReplayPlayer.CurrentEvent}/{ReplayPlayer.EventCount}" :
+        position.Text = room.HasCombat ? $"{F("第 {0} 回合", "Turn {0}", turn)}    ·    {ReplayPlayer.CurrentEvent}/{ReplayPlayer.EventCount}" :
             summaryOnly ? T("决策记录", "Decisions") : $"{T("选择", "Choice")} {ReplayPlayer.CurrentEvent}/{ReplayPlayer.EventCount}";
         bool canPlay = ReplayPlayer.IsActive && ReplayPlayer.IsReady && !busy && !stopping && album == null;
         bool paused = ReplayPlayer.IsPaused;
         pause.Text = paused ? T("继续", "Resume") : T("暂停", "Pause");
         pause.Disabled = !canPlay || ReplayPlayer.IsFinished;
         step.Disabled = !canPlay || !ReplayPlayer.CanStep;
+        RefreshDock(canPlay, paused);
+        if (!cleanFrame)
+        {
+            var top = collapsed && album == null ? NRun.Instance?.GlobalUi?.TopBar : null;
+            var left = top?.GetNodeOrNull<Control>("LeftAlignedStuff");
+            var right = top?.GetNodeOrNull<Control>("RightAlignedStuff");
+            bool fits = false;
+            if (left != null && right != null && top!.IsVisibleInTree())
+            {
+                float from = left.GetChildren().OfType<Control>().Where(c => c.Visible && c.Size.X > 0)
+                    .Select(c => c.GetGlobalRect().End.X).DefaultIfEmpty(left.GlobalPosition.X).Max() + 12;
+                float until = right.GetChildren().OfType<Control>().Where(c => c.Visible && c.Size.X > 0 && c.Name != "Padding" && c.Name != "SaveIndicator")
+                    .Select(c => c.GetGlobalRect().Position.X).DefaultIfEmpty(right.GetGlobalRect().End.X).Min() - 12;
+                compactPosition.Text = F("第 {0} 回合", "Turn {0}", turn) + " · " + (paused ? T("已暂停", "Paused") : T("播放中", "Playing"));
+                if (ReplayPlayer.IsFinished) compactPosition.Text = T("已播完", "Finished");
+                else if (!room.HasCombat) compactPosition.Text = position.Text;
+                compactRate.Text = $"{ReplayPlayer.Speed:0.#}×";
+                float necessary = compactHead.GetCombinedMinimumSize().X + 135;
+                if (until - from >= necessary)
+                {
+                    fits = true;
+                    compactHead.Size = new Vector2(until - from, compactHead.GetCombinedMinimumSize().Y);
+                    compactHead.Position = new Vector2(from, Math.Max(0, left.GetGlobalRect().GetCenter().Y - compactHead.Size.Y / 2));
+                }
+            }
+            compactHead.Visible = fits;
+            panel.Visible = !fits;
+        }
+        scrub.Visible = !collapsed && ReplayPlayer.DecisionCount > 0 && !summaryOnly;
+        scrub.Editable = canPlay && !ReplayPlayer.IsSeeking;
+        if (!dragging)
+        {
+            scrub.MaxValue = Math.Max(1, ReplayPlayer.DecisionCount);
+            scrub.SetValueNoSignal(Math.Max(1, ReplayPlayer.CurrentDecision));
+        }
         previous.Visible = next.Visible = room.HasCombat;
         previous.Disabled = !canPlay || !turns.Any(t => t < turn);
         next.Disabled = !canPlay || !turns.Any(t => t > turn);
@@ -296,10 +386,45 @@ internal sealed class ReplayToolbar
         }
     }
 
+    private void RevealEndTurn()
+    {
+        if (GodotObject.IsInstanceValid(covered)) covered!.Show();
+        covered = null;
+    }
+
+    private void RefreshDock(bool canPlay, bool paused)
+    {
+        var end = collapsed && !cleanFrame && album == null && !stopping ? NCombatRoom.Instance?.Ui?.EndTurnButton : null;
+        var visuals = end?.GetNodeOrNull<Control>("Visuals");
+        if (covered != visuals) RevealEndTurn();
+        dock.Visible = end != null && visuals != null && end.IsVisibleInTree() && !ReplayPlayer.IsFinished;
+        if (!dock.Visible) { RevealEndTurn(); return; }
+        if (covered == null && visuals!.Visible) { covered = visuals; visuals.Hide(); }
+        var rect = end!.GetGlobalRect();
+        float width = Math.Clamp(rect.Size.X, 160, 225);
+        dock.Size = new Vector2(width, 0);
+        dock.Position = new Vector2(Math.Clamp(rect.GetCenter().X - width / 2, 0, Math.Max(0, tree.Root.GetVisibleRect().Size.X - width)),
+            Math.Clamp(rect.GetCenter().Y - 30, 0, Math.Max(0, tree.Root.GetVisibleRect().Size.Y * .80f)));
+        dockPlay.Text = paused ? T("继续播放", "Resume playback") : T("暂停回放", "Pause replay");
+        dockPlay.Disabled = !canPlay;
+        dockStep.Disabled = !canPlay || !paused;
+    }
+
+    private async void SeekDecision()
+    {
+        if (!scrub.Editable || busy || stopping || (int)scrub.Value == ReplayPlayer.CurrentDecision) return;
+        busy = true;
+        try { await ReplayPlayer.SeekDecisionAsync((int)scrub.Value); }
+        catch (Exception e) { Feedback(e.GetBaseException().Message); }
+        finally { busy = false; }
+    }
+
     private void Toggle()
     {
         collapsed = !collapsed;
         buttons.Visible = !collapsed;
+        scrub.Visible = !collapsed && ReplayPlayer.DecisionCount > 0;
+        if (!collapsed) { RevealEndTurn(); dock.Hide(); compactHead.Hide(); panel.Show(); }
         floors.GetParent<Control>().Visible = !collapsed;
         note.Visible = !collapsed && note.Text.Length > 0;
         collapse.Text = collapsed ? T("展开", "Show") : T("收起", "Hide");
@@ -342,9 +467,11 @@ internal sealed class ReplayToolbar
         exit.Disabled = true;
         try
         {
+            int decision = ReplayPlayer.CurrentCombatDecision;
             await ReplayPlayer.StopAsync();
             Remove();
-            ReplayUi.Open(tree, run.Id, room.Index);
+            if (returnToHistory != null) returnToHistory(room, decision);
+            else ReplayUi.Open(tree, run.Id, room.Index);
         }
         catch (Exception e)
         {
@@ -607,6 +734,10 @@ internal sealed class ReplayToolbar
         var banners = scene?.GetChildren().OfType<Control>().Where(node => node.Visible &&
             node is NActBanner or NPlayerTurnBanner or NEnemyTurnBanner or NCombatStartBanner).ToArray() ?? [];
         bool panelVisible = panel.Visible;
+        compactHead.Hide();
+        cleanFrame = true;
+        dock.Hide();
+        RevealEndTurn();
         if (captionVisible) caption!.Hide();
         if (transitionVisible) transition!.Hide();
         panel.Hide();
@@ -617,6 +748,7 @@ internal sealed class ReplayToolbar
                 if (GodotObject.IsInstanceValid(banner) && !banner.IsQueuedForDeletion()) banner.Show();
             if (captionVisible && GodotObject.IsInstanceValid(caption)) caption!.Show();
             if (transitionVisible && GodotObject.IsInstanceValid(transition)) transition!.Show();
+            cleanFrame = false;
             if (panelVisible && GodotObject.IsInstanceValid(panel)) panel.Show();
         };
     }

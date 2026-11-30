@@ -1,0 +1,181 @@
+Replay the Spire	重播尖塔	リプレイ・ザ・スパイア	Replay the Spire
+Import	匯入重播	読み込む	Importieren
+Close	關閉	閉じる	Schließen
+Run	對局	ラン	Durchlauf
+Run folder	記錄資料夾	記録フォルダー	Aufnahmeordner
+Open this run’s local replay files	開啟這局重播的本地記錄	このランの記録フォルダーを開く	Lokale Aufnahmen dieses Durchlaufs öffnen
+Floor	樓層	階層	Ebene
+Retry loading	重試讀取	再読み込み	Erneut laden
+Copy path	複製路徑	パスをコピー	Pfad kopieren
+Open folder	開啟資料夾	フォルダーを開く	Ordner öffnen
+Loading replays…	正在讀取重播…	リプレイを読み込み中…	Lade Aufnahmen…
+No replays yet	暫無重播	リプレイはまだありません	Noch keine Aufnahmen
+Play a single-player run or import a friend's replay to start your library.	完成一段單人遊玩後，在這裡回顧對局。也可以匯入朋友的重播。	シングルプレイを遊ぶか、友達のリプレイを読み込むと、ここから振り返れます。	Spiele eine Einzelpartie oder importiere die Aufnahme eines Freundes.
+Could not load replays	讀取重播失敗	リプレイを読み込めませんでした	Aufnahmen konnten nicht geladen werden
+Library refreshed	重播庫已重新整理	一覧を更新しました	Aufnahmen aktualisiert
+Seed	種子	シード	Seed
+Build	遊戲版本	ゲームバージョン	Spielversion
+No rooms recorded yet.	還沒有已記錄的房間。	記録された部屋はまだありません。	Noch keine Räume aufgezeichnet.
+Replay size	重播大小	リプレイのサイズ	Aufnahmegröße
+Play run	播放整局	ランを再生	Durchlauf abspielen
+Play floor combat	播放本層戰鬥	この階の戦闘を再生	Kampf abspielen
+Watch floor	觀看本層	この階を再生	Ebene abspielen
+Card totals	全域性卡牌統計	カード統計	Kartenstatistik
+Capture combat gallery	生成實機圖集	戦闘の画像集を作成	Kampfbilder aufnehmen
+Create run photo journal	生成整局直播貼	ランの画像日誌を作成	Bildbericht erstellen
+Capture each floor and export a ready-to-share photo journal	逐層擷取遊戲畫面並生成圖文帖	各階の画面を撮影して画像付きの日誌を書き出します	Jede Ebene aufnehmen und als bebilderten Bericht exportieren
+Floor video	本層影片	この階の動画	Ebenenvideo
+Export this floor as an MP4 with game audio	匯出本層有聲 MP4	この階をゲーム音声付きの MP4 として書き出す	Diese Ebene als MP4 mit Spielton exportieren
+Export ▾	匯出 ▾	書き出し ▾	Export ▾
+Floor decision gallery	本層決策圖集	この階の選択の画像集	Entscheidungen dieser Ebene
+Run gallery index	整局圖集索引	ランの画像集一覧	Bilderübersicht des Durchlaufs
+Full run video · 720p	整局影片 · 720p	ラン全体の動画 · 720p	Gesamter Durchlauf · 720p
+Full run video	整局影片	ラン全体の動画	Gesamter Durchlauf
+HD video · 1080p	高畫質影片 · 1080p	HD 動画 · 1080p	HD-Video · 1080p
+Replay file	整局重播檔案	リプレイファイル	Replaydatei
+Keep decision times	保留思考時間	思考時間を再現	Bedenkzeit beibehalten
+Floor timeline	本層時間線	この階のタイムライン	Zeitverlauf der Ebene
+{0} turns	{0} 回合	{0} ターン	{0} Runden
+All records	全部記錄	すべての記録	Alle Einträge
+Choices only	僅看決策	選択のみ	Nur Entscheidungen
+Longest decisions	思考用時 ↓	思考時間の長い順	Längste Bedenkzeit
+Jump to selected moment	定位選中記錄	選択した場面へ	Zur gewählten Stelle
+No decision times on this floor.	本層沒有思考時間記錄。	この階には思考時間の記録がありません。	Keine Bedenkzeiten auf dieser Ebene.
+No matching records on this floor.	本層沒有對應記錄。	該当する記録はありません。	Keine passenden Einträge.
+Reading card records…	正在統計卡牌…	カードの記録を集計中…	Werte Kartendaten aus…
+Drawn	抽取	ドロー	Gezogen
+Played	手打	手動使用	Gespielt
+Auto	自動	自動使用	Automatisch
+HP damage	實際扣血	HP ダメージ	TP-Schaden
+Block	格擋	ブロック	Block
+No card effects recorded in this run.	這局還沒有卡牌記錄。	このランにはカードの記録がありません。	Für diesen Durchlauf gibt es keine Karteneffekte.
+View selected card	檢視選中卡牌	選択したカードの詳細	Kartendetails anzeigen
+Back to floor timeline	返回本層時間線	階のタイムラインに戻る	Zurück zum Zeitverlauf
+Back to card totals	返回全域性卡牌統計	カード統計に戻る	Zurück zur Kartenstatistik
+Watch selected moment	觀看選中記錄	選択した場面を再生	Gewählte Stelle abspielen
+Open the graphical game to capture frames.	請在圖形視窗中生成實機圖集。	ゲーム画面を開いて画像を撮影してください。	Öffne das Spielfenster, um Bilder aufzunehmen.
+Gallery capture stopped.	已停止生成圖集。	画像の撮影を中止しました。	Aufnahme der Bilder abgebrochen.
+Exporting…	正在匯出…	書き出し中…	Export läuft…
+Exported	已匯出	書き出しました	Exportiert
+Video export cancelled.	已取消影片匯出。	動画の書き出しを中止しました。	Videoexport abgebrochen.
+Video audio	影片聲音	動画の音声	Videoton
+Game audio is muted	遊戲已靜音	ゲームはミュートされています	Spielton ist stummgeschaltet
+Export a silent video or play game audio for this export.	可以沿用靜音設定，也可以在本次匯出時播放遊戲原聲。	無音で書き出すか、今回だけゲーム音声を再生して書き出せます。	Exportiere stumm oder aktiviere den Spielton für dieses Video.
+Export muted	靜音匯出	無音で書き出す	Stumm exportieren
+Export with audio (25% playback volume)	有聲匯出（播放音量 25%）	音声付きで書き出す（音量 25%）	Mit Ton exportieren (25 % Lautstärke)
+Cancel	取消	キャンセル	Abbrechen
+Import replay	匯入重播	リプレイを読み込む	Aufnahme importieren
+All files	所有檔案	すべてのファイル	Alle Dateien
+Importing…	正在匯入…	読み込み中…	Import läuft…
+Replay imported	已匯入重播	リプレイを読み込みました	Aufnahme importiert
+Could not open folder	無法開啟資料夾	フォルダーを開けませんでした	Ordner konnte nicht geöffnet werden
+Turn {0}	第 {0} 回合	ターン {0}	Runde {0}
+Play	出牌	カード使用	Gespielt
+Auto play	自動出牌	自動使用	Automatisch gespielt
+Absorbed	被擋傷害	防いだダメージ	Abgewehrt
+Block gained	獲得格擋	獲得ブロック	Erhaltener Block
+Choice	選擇	選択	Entscheidung
+Draw	抽牌	ドロー	Gezogen
+Route	選路	ルート	Weg
+Shop	商店	商店	Händler
+Camp	營火	焚き火	Lagerfeuer
+Reward	獎勵	報酬	Belohnung
+Event	事件	イベント	Ereignis
+Turn	回合	ターン	Runde
+Treasure	寶箱	宝箱	Schatz
+s	秒	秒	s
+Floor {0}	第 {0} 層	{0} 階	Ebene {0}
+Combat	戰鬥	戦闘	Kampf
+Elite	精英	エリート	Elite
+Boss	首領	ボス	Boss
+Merchant	商店	商人	Händler
+Rest site	營地	休憩所	Rastplatz
+Map	地圖	マップ	Karte
+Victory	勝利	勝利	Sieg
+Defeat	戰敗	敗北	Niederlage
+Abandoned	已放棄	放棄	Aufgegeben
+In progress	進行中	進行中	Läuft
+Game build differs · recorded {0}, installed {1}	遊戲版本不同 · 錄製 {0}，當前 {1}	ゲームのバージョンが異なります · 記録 {0}、現在 {1}	Spielversion abweichend · Aufnahme {0}, installiert {1}
+{0} is installed only on this system	當前另有 {0}	{0} は現在の環境にのみ存在します	{0} ist nur lokal installiert
+Missing {0}	當前缺少 {0}	{0} が見つかりません	{0} fehlt
+{0} version differs (recorded {1}, installed {2})	{0} 版本不同（錄製 {1}，當前 {2}）	{0} のバージョンが異なります（記録 {1}、現在 {2}）	{0}: Aufnahme {1}, installiert {2}
+{0} build differs	{0} 構建不同	{0} のビルドが異なります	Build von {0} weicht ab
+Mod load order differs	模組載入順序不同	MOD の読み込み順が異なります	Mod-Ladereihenfolge weicht ab
+Timeline and card totals are available	可檢視時間線和卡牌統計	タイムラインとカード統計は閲覧できます	Zeitverlauf und Kartenstatistik sind verfügbar
+ (+{0} more)	（另有 {0} 項）	（ほか {0} 件）	 (+{0} weitere)
+Set up the video encoder	安裝影片編碼器	動画エンコーダーの設定	Videoencoder einrichten
+MP4 export uses FFmpeg.	MP4 匯出使用 FFmpeg。	MP4 の書き出しには FFmpeg を使用します。	Für MP4 wird FFmpeg benötigt.
+Download FFmpeg (about 106 MiB)	下載 FFmpeg（約 106 MiB）	FFmpeg をダウンロード（約 106 MiB）	FFmpeg laden (ca. 106 MiB)
+Choose an installed ffmpeg.exe	選擇已安裝的 ffmpeg.exe	インストール済みの ffmpeg.exe を選ぶ	Vorhandene ffmpeg.exe wählen
+Downloading FFmpeg…	正在下載 FFmpeg…	FFmpeg をダウンロード中…	FFmpeg wird geladen…
+Preparing the encoder…	正在準備編碼器…	エンコーダーを準備中…	Encoder wird vorbereitet…
+Downloading FFmpeg · {0}%	正在下載 FFmpeg · {0}%	FFmpeg をダウンロード中 · {0}%	FFmpeg wird geladen · {0} %
+Choose the FFmpeg executable	選擇 FFmpeg 編碼器	FFmpeg の実行ファイルを選択	FFmpeg-Programm auswählen
+Replay the Spire · Export video	重播尖塔 · 匯出影片	リプレイ・ザ・スパイア · 動画の書き出し	Replay the Spire · Videoexport
+Cancel export	停止匯出	書き出しを中止	Export abbrechen
+This run has no floors to export.	本局沒有樓層可供匯出。	書き出せる階がありません。	Keine Ebenen für den Export.
+Open the graphical game to export video.	請在遊戲視窗中匯出影片。	ゲーム画面を開いて動画を書き出してください。	Öffne das Spielfenster für den Videoexport.
+Full run	整局重播	ラン全体	Gesamter Durchlauf
+Writing MP4…	正在寫入 MP4…	MP4 を保存中…	MP4 wird geschrieben…
+Elapsed	已用時間	経過時間	Verstrichen
+Cancelling…	正在取消…	中止しています…	Wird abgebrochen…
+Replay · Select a floor above	重播 · 選擇上方樓層	リプレイ · 上の階層を選択	Replay · Oben eine Ebene wählen
+Watch moment	觀看此刻	この場面を再生	Stelle abspielen
+Replay library	重播庫	リプレイ一覧	Replaybibliothek
+No replay on this floor.	本層沒有重播記錄。	この階のリプレイはありません。	Keine Aufnahme auf dieser Ebene.
+Play {0} · {1}	第 {0} 手 · {1}	{0} 枚目 · {1}	Karte {0} · {1}
+Other source	其他來源	その他の発生源	Andere Quelle
+Step	下一手	次の一手	Einzelschritt
+Hide	收起	折りたたむ	Einklappen
+Library	返回重播庫	リプレイ一覧へ	Zur Bibliothek
+Back to history	返回歷史	履歴に戻る	Zum Verlauf
+Autoplay floors	連續播放	階を連続再生	Ebenen automatisch abspielen
+Prev turn	上一回合	前のターン	Vorige Runde
+Pause	暫停	一時停止	Pause
+Next turn	下一回合	次のターン	Nächste Runde
+Press Space to pause or resume	空格鍵暫停或繼續	スペースキーで一時停止または再開	Leertaste zum Pausieren oder Fortsetzen
+Save frame	擷取此刻	この場面を保存	Bild speichern
+Seek to a decision	定位決策節點	選択した場面へ移動	Zu einer Entscheidung springen
+No recorded choices on this floor.	本層沒有決策記錄。	この階には選択の記録がありません。	Keine Entscheidungen auf dieser Ebene.
+Recorded floor decisions	樓層決策記錄	この階の選択記録	Entscheidungen dieser Ebene
+Decisions	決策記錄	選択の記録	Entscheidungen
+Resume	繼續	再開	Fortsetzen
+End of run.	整局已播完。	ランの再生が終了しました。	Durchlauf beendet.
+Resume playback	繼續播放	再生を再開	Wiedergabe fortsetzen
+Pause replay	暫停重播	一時停止	Wiedergabe pausieren
+Show	展開	展開	Ausklappen
+Frame saved to this floor's gallery.	已儲存原生畫面，可在本層圖集中檢視。	この階の画像集に保存しました。	Bild in der Galerie dieser Ebene gespeichert.
+Collecting frames…	正在整理圖集…	画像集を整理中…	Bilder werden zusammengestellt…
+Timed out waiting for the replay.	等待重播定位超時。	リプレイの読み込みがタイムアウトしました。	Zeitüberschreitung beim Warten auf die Aufnahme.
+Replay closed.	重播已關閉。	リプレイを閉じました。	Aufnahme geschlossen.
+Open the graphical game to capture a frame.	請在圖形視窗中擷取畫面。	ゲーム画面を開いて撮影してください。	Öffne das Spielfenster für die Aufnahme.
+The map points are not visible yet.	地圖節點尚未顯示。	マップの地点はまだ表示されていません。	Kartenpunkte sind noch nicht sichtbar.
+The rewards are not visible yet.	獎勵尚未顯示。	報酬はまだ表示されていません。	Belohnungen sind noch nicht sichtbar.
+Restore the game window and try capturing again.	請恢復遊戲視窗後重試截圖。	ゲーム画面を再表示してから、もう一度撮影してください。	Stelle das Spielfenster wieder her und versuche es erneut.
+The scene is still transitioning.	此處仍在切換場景。	場面の切り替え中です。	Szenenwechsel läuft noch.
+Could not read the game frame.	無法讀取遊戲畫面。	ゲーム画面を読み取れませんでした。	Spielbild konnte nicht gelesen werden.
+Could not save frame	截圖儲存失敗	画像を保存できませんでした	Bild konnte nicht gespeichert werden
+Map route	地圖路線	マップのルート	Kartenroute
+Card picked	選擇卡牌	選んだカード	Gewählte Karte
+Leave rewards	結束獎勵選擇	報酬の選択を終了	Belohnungen verlassen
+Reward choice	獎勵選擇	報酬の選択	Gewählte Belohnung
+Event choice	事件選擇	イベントの選択	Ereignisentscheidung
+Back to event	返回事件	イベントに戻る	Zurück zum Ereignis
+Finale	終局	終幕	Finale
+Crystal sphere	水晶球	水晶玉	Kristallkugel
+Decision	選擇	選択	Entscheidung
+ · Recorded choice	 · 操作記錄	 · 選択の記録	 · Aufgezeichnete Wahl
+ · Board recording incomplete	 · 缺少完整的棋盤記錄	 · 盤面の記録が不完全です	 · Spielbrett unvollständig aufgezeichnet
+Loading combat	正在載入戰鬥	戦闘を読み込み中	Kampf wird geladen
+Seeking	正在定位	位置を検索中	Suche Position
+Playing	播放中	再生中	Wiedergabe läuft
+Paused	已暫停	一時停止中	Pausiert
+Finished · {0} state checks passed	已播完 · {0} 個狀態校驗透過	再生終了 · {0} 件の状態を検証済み	Beendet · {0} Zustandsprüfungen bestanden
+Finished · No state checks	已播完 · 無狀態校驗	再生終了 · 状態検証なし	Beendet · Keine Zustandsprüfungen
+Room complete · {0}	房間記錄已播完 · {0}	部屋の再生終了 · {0}	Raum beendet · {0}
+Room entry	房間入口	部屋の入口	Raumeingang
+Decision {0} · {1}	第 {0} 個節點 · {1}	選択 {0} · {1}	Entscheidung {0} · {1}
+Record	記錄	記録	Eintrag
+Finished	已播完	再生終了	Beendet
+End turn	結束回合	ターン終了	Runde beenden
+Discard potion	丟棄藥水	ポーションを捨てる	Trank abwerfen
