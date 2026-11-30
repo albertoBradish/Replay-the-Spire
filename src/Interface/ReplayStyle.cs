@@ -26,7 +26,26 @@ internal static class ReplayStyle
     private static Font GameFont(bool bold) => FontManager.GetSubstituteFont(LocManager.Instance.Language, bold ? FontType.Bold : FontType.Regular)
         ?? (bold ? LatinHeading.Value : LatinBody.Value);
 
-    internal static Theme WindowTheme() => new() { DefaultFont = GameFont(false), DefaultFontSize = 16 };
+    private static Theme? windowTheme;
+    private static string? themeLanguage;
+
+    internal static Theme WindowTheme()
+    {
+        var language = LocManager.Instance.Language;
+        if (windowTheme != null && themeLanguage == language) return windowTheme;
+        var font = GameFont(false);
+        var theme = new Theme { DefaultFont = font, DefaultFontSize = 16 };
+        // Dropdowns are separate Godot windows, including those opened from the in-game HUD.
+        theme.SetFont("font", "PopupMenu", font);
+        theme.SetFontSize("font_size", "PopupMenu", 16);
+        theme.SetStylebox("panel", "PopupMenu", PanelSkin(Ink, 8));
+        theme.SetStylebox("hover", "PopupMenu", Box(new Color("3d545b"), Line, 6, 2));
+        theme.SetColor("font_color", "PopupMenu", Paper);
+        theme.SetColor("font_hover_color", "PopupMenu", Gold);
+        theme.SetConstant("v_separation", "PopupMenu", 8);
+        themeLanguage = language;
+        return windowTheme = theme;
+    }
 
     private static StyleBoxTexture Plate(Texture2D image, Color tint, int insetX, int insetY, bool panel = false, bool trim = false)
     {
@@ -78,6 +97,8 @@ internal static class ReplayStyle
         var field = button is OptionButton;
         var texture = field ? Tip.Value : accent ? Primary.Value : Secondary.Value;
         button.Flat = false;
+        var popup = button switch { OptionButton options => options.GetPopup(), MenuButton menu => menu.GetPopup(), _ => null };
+        if (popup != null) popup.Theme = WindowTheme();
         button.AddThemeStyleboxOverride("normal", Plate(texture, Colors.White, 17, 5, panel: field, trim: accent));
         button.AddThemeStyleboxOverride("hover", Plate(texture, new Color(1.24f, 1.20f, 1.10f), 17, 5, panel: field, trim: accent));
         button.AddThemeStyleboxOverride("pressed", Plate(texture, new Color(.73f, .79f, .79f), 17, 5, panel: field, trim: accent));

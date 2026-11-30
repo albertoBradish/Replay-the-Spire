@@ -346,7 +346,7 @@ internal sealed class ReplayBrowser
         menu.AddItem(T("整局图集索引", "Run gallery index"), 1);
         menu.AddItem(T("整局视频 · 720p", "Full run video · 720p"), 3);
         menu.SetItemDisabled(menu.GetItemIndex(3), mismatch != null);
-        var highQuality = new PopupMenu { Name = "HighQualityVideo" };
+        var highQuality = new PopupMenu { Name = "HighQualityVideo", Theme = menu.Theme };
         highQuality.AddItem(T("本层视频", "Floor video"), 0);
         highQuality.AddItem(T("整局视频", "Full run video"), 1);
         highQuality.IdPressed += id => ExportFilm(activeRun, id == 0 ? activeRoom : null, 1080);
