@@ -71,14 +71,20 @@ public static class NativeRun
         {
             evidence = System.Environment.GetEnvironmentVariable("SPIRE_REPLAY_TEST")!;
             Check(OS.GetUserDataDir().Contains("ReplayAcceptance", StringComparison.OrdinalIgnoreCase), "isolated profile");
-            await Wait(() => menu.IsVisibleInTree() && menu.HasNode("ReplayTheSpireEntry"), "menu entry");
+            string phase = System.Environment.GetEnvironmentVariable("SPIRE_REPLAY_PHASE") ?? "record";
+            await Wait(() => menu.IsVisibleInTree() && (phase == "wrong-package" || menu.HasNode("ReplayTheSpireEntry")), "menu entry");
             var common = await commonAssets.Task.WaitAsync(TimeSpan.FromSeconds(45));
             await common.WaitForCompletion();
             await Settle(1);
             using (var image = game.GetTree().Root.GetTexture().GetImage())
                 GD.Print($"[ReplayHarness] window={game.GetTree().Root.Size} texture={game.GetTree().Root.GetTexture().GetSize()} pixels={image.GetSize()}");
-            string phase = System.Environment.GetEnvironmentVariable("SPIRE_REPLAY_PHASE") ?? "record";
-            if (phase == "control") GD.Print("REPLAY_CONTROL_PASS");
+            if (phase == "wrong-package")
+            {
+                Check(!menu.HasNode("ReplayTheSpireEntry") && !Harmony.HasAnyPatches("io.github.albertobradish.replaythespire"),
+                    "mismatched package left native menu and game hooks intact");
+                GD.Print("REPLAY_WRONG_PACKAGE_PASS");
+            }
+            else if (phase == "control") GD.Print("REPLAY_CONTROL_PASS");
             else if (phase == "damage-record") await RewardDamageAcceptance.RunAsync(game);
             else if (phase == "reward-record") await JourneyAcceptance.RewardRecordAsync(game);
             else if (phase == "reward-watch") await JourneyAcceptance.RewardWatchAsync(game);
