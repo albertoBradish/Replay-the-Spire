@@ -783,7 +783,11 @@ internal sealed class ReplayBrowser
         if (result != Godot.Error.Ok) Message($"{T("无法打开目录", "Could not open folder")}  {path}");
     }
 
-    private void Error(Exception e) => Message(e.GetBaseException().Message);
+    private void Error(Exception e)
+    {
+        GD.PushWarning($"[SpireReplay] Library: {e.GetBaseException()}");
+        Message(e.GetBaseException().Message);
+    }
     private void Message(string text)
     {
         status.Text = text;

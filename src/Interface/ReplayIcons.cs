@@ -43,7 +43,16 @@ internal static class ReplayIcons
         };
         if (path == "") return null;
         if (!Cache.TryGetValue(path, out var texture))
-            Cache[path] = texture = ResourceLoader.Exists(path) ? GD.Load<Texture2D>(path) : null;
+        {
+            // The native pointer is imported as Image for the OS cursor.
+            var resource = ResourceLoader.Exists(path) ? ResourceLoader.Load(path) : null;
+            Cache[path] = texture = resource switch
+            {
+                Texture2D native => native,
+                Image source when !source.IsEmpty() => ImageTexture.CreateFromImage(source),
+                _ => null
+            };
+        }
         return texture;
     }
 
@@ -59,13 +68,15 @@ internal static class ReplayIcons
     internal static Button Set(Button button, ReplaySymbol symbol, string? label = null, string? help = null)
     {
         label ??= button.Text;
-        var glyph = button.GetNodeOrNull<ReplayButtonGlyph>("ReplayGlyph");
+        var glyph = button.GetNodeOrNull<Control>("ReplayGlyph");
         if (glyph == null)
         {
-            glyph = new ReplayButtonGlyph { Name = "ReplayGlyph", MouseFilter = Control.MouseFilterEnum.Ignore };
+            glyph = new Control { Name = "ReplayGlyph", MouseFilter = Control.MouseFilterEnum.Ignore };
             button.AddChild(glyph);
             glyph.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
             button.CustomMinimumSize = new Vector2(46, Math.Max(36, button.CustomMinimumSize.Y));
+            glyph.Resized += () => Layout(glyph);
+            button.Draw += () => glyph.Modulate = button.Disabled ? new Color(.62f, .65f, .66f) : Colors.White;
             PanelContainer? hint = null;
             void HideHint()
             {
@@ -94,51 +105,62 @@ internal static class ReplayIcons
         string tip = string.IsNullOrEmpty(help) || label == help ? label : label + "\n" + help;
         if (button.TooltipText != tip) button.TooltipText = tip;
         if (button.AccessibilityName != label) button.AccessibilityName = label;
-        if (glyph.Symbol != symbol) { glyph.Symbol = symbol; glyph.QueueRedraw(); }
+        if (glyph.GetMeta("replay_symbol", -1).AsInt32() != (int)symbol)
+        {
+            glyph.SetMeta("replay_symbol", (int)symbol);
+            ReplayStyle.Clear(glyph);
+            var texture = Texture(symbol);
+            void Stamp() => glyph.AddChild(new TextureRect
+            {
+                Texture = texture, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+                StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered, MouseFilter = Control.MouseFilterEnum.Ignore
+            });
+            void Bar() => glyph.AddChild(new ColorRect { Color = ReplayStyle.Paper, MouseFilter = Control.MouseFilterEnum.Ignore });
+            if (symbol is ReplaySymbol.Close or ReplaySymbol.Pause) { Bar(); Bar(); }
+            else
+            {
+                Stamp();
+                if (symbol is ReplaySymbol.PrevTurn or ReplaySymbol.NextTurn) Stamp();
+                if (symbol == ReplaySymbol.Step) Bar();
+            }
+            Layout(glyph);
+        }
         bool available = symbol is ReplaySymbol.Pause or ReplaySymbol.Close || Texture(symbol) != null;
         button.Text = available ? "" : label;
         glyph.Visible = available;
         return button;
     }
-}
 
-// Compound transport signs use the game's arrow and the same ink as its etched buttons.
-internal partial class ReplayButtonGlyph : Control
-{
-    internal ReplaySymbol? Symbol { get; set; }
-
-    public override void _Draw()
+    private static void Layout(Control glyph)
     {
-        if (Symbol is not { } symbol) return;
-        var center = Size / 2;
-        float h = Math.Clamp(Size.Y * .59f, 17, 30);
-        var ink = GetParent<Button>().Disabled ? ReplayStyle.Muted : ReplayStyle.Paper;
-        if (symbol == ReplaySymbol.Pause)
+        float h = Math.Clamp(glyph.Size.Y * .62f, 18, 32);
+        var center = glyph.Size / 2;
+        var symbol = (ReplaySymbol)glyph.GetMeta("replay_symbol", -1).AsInt32();
+        for (int i = 0; i < glyph.GetChildCount(); i++)
         {
-            foreach (float x in new[] { -.32f, .10f }) DrawRect(new Rect2(center + new Vector2(x * h, -h * .40f), new Vector2(h * .19f, h * .8f)), ink);
-            return;
+            var piece = glyph.GetChild<Control>(i);
+            var size = Vector2.One * h;
+            float offset = 0, rotation = 0;
+            switch (symbol)
+            {
+                case ReplaySymbol.Close:
+                    size = new Vector2(3, h * .84f); rotation = i == 0 ? Mathf.Pi / 4 : -Mathf.Pi / 4; break;
+                case ReplaySymbol.Pause:
+                    size = new Vector2(h * .20f, h * .82f); offset = (i == 0 ? -.20f : .20f) * h; break;
+                case ReplaySymbol.PrevTurn:
+                case ReplaySymbol.NextTurn:
+                    offset = (i == 0 ? -.22f : .22f) * h; break;
+                case ReplaySymbol.Step:
+                    offset = (i == 0 ? -.12f : .38f) * h;
+                    if (i == 1) size = new Vector2(Math.Max(2, h * .12f), h * .78f);
+                    break;
+                case ReplaySymbol.Expand: rotation = Mathf.Pi / 2; break;
+                case ReplaySymbol.Collapse: rotation = -Mathf.Pi / 2; break;
+            }
+            piece.Size = size;
+            piece.PivotOffset = size / 2;
+            piece.Position = center - size / 2 + new Vector2(offset, 0);
+            piece.Rotation = rotation;
         }
-        if (symbol == ReplaySymbol.Close)
-        {
-            var a = new Vector2(h, h) * .29f;
-            var b = new Vector2(a.X, -a.Y);
-            DrawLine(center-a, center+a, ink, 2.5f, true);
-            DrawLine(center-b, center+b, ink, 2.5f, true);
-            return;
-        }
-        if (ReplayIcons.Texture(symbol) is not { } tex) return;
-        if (symbol is ReplaySymbol.Expand or ReplaySymbol.Collapse)
-            DrawSetTransform(center, symbol == ReplaySymbol.Expand ? Mathf.Pi / 2 : -Mathf.Pi / 2);
-        else DrawSetTransform(center);
-        var size = tex.GetSize() * (h / Math.Max(tex.GetWidth(), tex.GetHeight()));
-        var tint = GetParent<Button>().Disabled ? new Color(.62f,.65f,.66f) : Colors.White;
-        void Stamp(float offset) => DrawTextureRect(tex, new Rect2(new Vector2(offset, 0) - size / 2, size), false, tint);
-        if (symbol is ReplaySymbol.PrevTurn or ReplaySymbol.NextTurn) { Stamp(-h * .21f); Stamp(h * .21f); }
-        else if (symbol == ReplaySymbol.Step)
-        {
-            Stamp(-h * .12f);
-            DrawRect(new Rect2(h * .34f, -h * .37f, Math.Max(2, h * .12f), h * .74f), ink);
-        }
-        else Stamp(0);
     }
 }

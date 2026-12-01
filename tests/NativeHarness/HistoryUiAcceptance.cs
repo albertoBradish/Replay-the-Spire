@@ -111,11 +111,11 @@ internal static class HistoryUiAcceptance
         var timeline = Named<ItemList>(window, "FloorTimeline");
         var entries = ReplayStore.LoadEvents(run.Id, battle.Index);
         int hit = entries.FindIndex(e => e.Kind == "damage");
-        if (hit < 0 || timeline.GetItemIcon(hit) is not { } sword ||
+        await Shot("library");
+        if (hit < 0 || hit >= timeline.ItemCount || timeline.GetItemIcon(hit) is not { } sword ||
             !sword.ResourcePath.Contains("intent_attack_1", StringComparison.Ordinal) ||
             !timeline.GetItemText(hit).Contains(entries[hit].Amount.ToString()))
-            throw new InvalidDataException("Timeline did not show the native damage icon with the recorded amount");
-        await Shot("library");
+            throw new InvalidDataException($"Damage row {hit}, entries {timeline.ItemCount}/{entries.Count}, library status: {Named<Label>(window, "ExportStatus").Text}");
         export.ShowPopup();
         if (export.GetPopup().ItemCount < 5) throw new InvalidDataException("Missing export actions");
         if (locale == "zhs") await Shot("export");
