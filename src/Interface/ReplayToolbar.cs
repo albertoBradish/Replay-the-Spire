@@ -89,9 +89,11 @@ internal sealed class ReplayToolbar
             speed.Select(index);
         });
         compactHead.AddChild(compactRate);
-        compactHead.AddChild(Action(T("展开", "Show"), Toggle));
+        var expand = ReplayIcons.Set(Action(T("展开", "Show"), Toggle), ReplaySymbol.Expand);
+        expand.Name = "CompactReplayExpand";
+        compactHead.AddChild(expand);
         var leave = Action(returnToHistory == null ? T("返回回放库", "Library") : T("返回历史", "Back to history"), Leave);
-        compactHead.AddChild(leave);
+        compactHead.AddChild(ReplayIcons.Set(leave, ReplaySymbol.Back));
         foreach (var button in compactHead.GetChildren().OfType<Button>())
         {
             Typeface(button, 22);
@@ -107,7 +109,7 @@ internal sealed class ReplayToolbar
         dockPlay.CustomMinimumSize = new Vector2(0, 60);
         dockStep.CustomMinimumSize = new Vector2(0, 48);
         dock.AddChild(dockPlay);
-        dock.AddChild(dockStep);
+        dock.AddChild(ReplayIcons.Set(dockStep, ReplaySymbol.Step));
         dock.Hide();
         layer.AddChild(summary);
         summary.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.Center);
@@ -128,8 +130,8 @@ internal sealed class ReplayToolbar
         collapse.Name = "CollapseReplay";
         exit = Action(returnToHistory == null ? T("返回回放库", "Library") : T("返回历史", "Back to history"), Leave);
         exit.Name = "BackToLibrary";
-        head.AddChild(collapse);
-        head.AddChild(exit);
+        head.AddChild(ReplayIcons.Set(collapse, ReplaySymbol.Collapse));
+        head.AddChild(ReplayIcons.Set(exit, ReplaySymbol.Back));
         cancelAlbum = Action(T("停止导出", "Cancel export"), () => album?.Cancel());
         cancelAlbum.Name = "CancelAlbum";
         cancelAlbum.Visible = false;
@@ -159,6 +161,9 @@ internal sealed class ReplayToolbar
         next = Action(T("下一回合", "Next turn"), () => Seek(1));
         pause.Name = "PauseReplay";
         step.Name = "StepReplay";
+        ReplayIcons.Set(previous, ReplaySymbol.PrevTurn);
+        ReplayIcons.Set(next, ReplaySymbol.NextTurn);
+        ReplayIcons.Set(step, ReplaySymbol.Step);
         previous.Name = "PreviousTurn";
         next.Name = "NextTurn";
         pause.TooltipText = T("空格键暂停或继续", "Press Space to pause or resume");
@@ -324,7 +329,7 @@ internal sealed class ReplayToolbar
             summaryOnly ? T("决策记录", "Decisions") : $"{T("选择", "Choice")} {ReplayPlayer.CurrentEvent}/{ReplayPlayer.EventCount}";
         bool canPlay = ReplayPlayer.IsActive && ReplayPlayer.IsReady && !busy && !stopping && album == null;
         bool paused = ReplayPlayer.IsPaused;
-        pause.Text = paused ? T("继续", "Resume") : T("暂停", "Pause");
+        ReplayIcons.Set(pause, paused ? ReplaySymbol.Play : ReplaySymbol.Pause, paused ? T("继续", "Resume") : T("暂停", "Pause"), T("空格键暂停或继续", "Press Space to pause or resume"));
         pause.Disabled = !canPlay || ReplayPlayer.IsFinished;
         step.Disabled = !canPlay || !ReplayPlayer.CanStep;
         RefreshDock(canPlay, paused);
@@ -406,11 +411,11 @@ internal sealed class ReplayToolbar
         if (!dock.Visible) { RevealEndTurn(); return; }
         if (covered == null && visuals!.Visible) { covered = visuals; visuals.Hide(); }
         var rect = end!.GetGlobalRect();
-        float width = Math.Clamp(rect.Size.X, 160, 225);
+        const float width = 100;
         dock.Size = new Vector2(width, 0);
         dock.Position = new Vector2(Math.Clamp(rect.GetCenter().X - width / 2, 0, Math.Max(0, tree.Root.GetVisibleRect().Size.X - width)),
             Math.Clamp(rect.GetCenter().Y - 30, 0, Math.Max(0, tree.Root.GetVisibleRect().Size.Y * .80f)));
-        dockPlay.Text = paused ? T("继续播放", "Resume playback") : T("暂停回放", "Pause replay");
+        ReplayIcons.Set(dockPlay, paused ? ReplaySymbol.Play : ReplaySymbol.Pause, paused ? T("继续播放", "Resume playback") : T("暂停回放", "Pause replay"));
         dockPlay.Disabled = !canPlay;
         dockStep.Disabled = !canPlay || !paused;
     }
@@ -435,7 +440,7 @@ internal sealed class ReplayToolbar
         if (!collapsed) { RevealEndTurn(); dock.Hide(); compactHead.Hide(); panel.Show(); }
         floors.GetParent<Control>().Visible = !collapsed;
         note.Visible = !collapsed && note.Text.Length > 0;
-        collapse.Text = collapsed ? T("展开", "Show") : T("收起", "Hide");
+        ReplayIcons.Set(collapse, collapsed ? ReplaySymbol.Expand : ReplaySymbol.Collapse, collapsed ? T("展开", "Show") : T("收起", "Hide"));
         Resize();
     }
 

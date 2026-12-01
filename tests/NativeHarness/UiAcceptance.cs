@@ -184,10 +184,10 @@ internal static class UiAcceptance
             }
             var stats = (Button)browser.FindChild("CardTotals", true, false);
             stats.EmitSignal(BaseButton.SignalName.Pressed);
-            await Wait(() => browser.FindChild("CardTotalsList", true, false) is ItemList { ItemCount: > 0 }, "card totals");
-            var totals = (ItemList)browser.FindChild("CardTotalsList", true, false);
-            totals.Select(0);
-            totals.EmitSignal(ItemList.SignalName.ItemSelected, 0L);
+            await Wait(() => browser.FindChild("CardTotalsList", true, false) is Tree grid && grid.GetRoot()?.GetFirstChild() != null, "card totals");
+            var totals = (Tree)browser.FindChild("CardTotalsList", true, false);
+            totals.GetRoot().GetFirstChild().Select(0);
+            totals.EmitSignal(Tree.SignalName.ItemSelected);
             var drilldown = (Button)browser.FindChild("ViewCardDetails", true, false);
             if (drilldown.Disabled || browser.FindChild("CardMomentList", true, false) != null)
                 throw new InvalidDataException("Card selection opened before activation");

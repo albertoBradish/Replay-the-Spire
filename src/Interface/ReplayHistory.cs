@@ -75,11 +75,13 @@ internal sealed class ReplayHistory
         watch = Action(T("观看此刻", "Watch moment"), Watch, true);
         watch.Name = "HistoryWatchMoment";
         SizeAction(watch);
+        ReplayIcons.Set(watch, ReplaySymbol.Play);
         watch.Hide();
         head.AddChild(watch);
         var library = Action(T("回放库", "Replay library"), () => ReplayUi.Open(sheet.GetTree(), run.Id, room?.Index));
         library.Name = "HistoryLibrary";
         SizeAction(library);
+        ReplayIcons.Set(library, ReplaySymbol.History);
         head.AddChild(library);
         sheet.AddChild(choices);
     }
@@ -117,7 +119,7 @@ internal sealed class ReplayHistory
         catch (Exception e) when (e is IOException or System.Text.Json.JsonException or InvalidDataException)
         { caption.Text = T("读取回放失败", "Could not load replays"); watch.Hide(); return; }
         var plays = events.Where(e => e.Kind is "play" or "auto" && e.ActionIndex.HasValue).GroupBy(e => e.Turn).ToArray();
-        watch.Text = T("观看本层", "Watch floor");
+        ReplayIcons.Set(watch, ReplaySymbol.Play, T("观看本层", "Watch floor"));
         if (!room.HasCombat || plays.Length == 0) return;
         var turns = new OptionButton { Name = "HistoryTurnPicker" };
         StyleButton(turns);
@@ -140,7 +142,7 @@ internal sealed class ReplayHistory
                 highlighted = text;
                 highlighted?.AddThemeColorOverride("font_color", Gold);
                 hint.Text = F("第 {0} 手 · {1}", "Play {0} · {1}", ordinal, ReplayNames.Event(ev));
-                watch.Text = T("观看此刻", "Watch moment");
+                ReplayIcons.Set(watch, ReplaySymbol.Play, T("观看此刻", "Watch moment"));
             }
             int count = 0;
             foreach (var ev in plays[index])

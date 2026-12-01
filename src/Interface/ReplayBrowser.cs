@@ -66,7 +66,7 @@ internal sealed class ReplayBrowser
         title.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         header.AddChild(title);
         header.AddChild(Action(T("导入回放", "Import"), PickFile));
-        header.AddChild(Action(T("关闭", "Close"), Close));
+        header.AddChild(ReplayIcons.Set(Action(T("关闭", "Close"), Close), ReplaySymbol.Close));
 
         selectors.AddThemeConstantOverride("h_separation", 12);
         page.AddChild(selectors);
@@ -312,17 +312,17 @@ internal sealed class ReplayBrowser
         var tour = Action(T("播放整局", "Play run"), () => StartAt(activeRun.Rooms[0], 0, continuous: true), !room.HasCombat);
         tour.Name = "PlayRun";
         tour.Disabled = mismatch != null;
-        tour.TooltipText = mismatch ?? "";
+        ReplayIcons.Set(tour, ReplaySymbol.NextTurn, help: mismatch);
         var play = Action(room.HasCombat ? T("播放本层战斗", "Play floor combat") : T("观看本层", "Watch floor"), () => StartAt(activeRoom, 0), true);
         play.Name = "PlayRoom";
         bar.AddChild(play);
         play.Visible = room.HasCombat || room.HasCheckpoint;
         play.Disabled = !play.Visible || mismatch != null;
-        play.TooltipText = mismatch ?? "";
+        ReplayIcons.Set(play, ReplaySymbol.Play, help: mismatch);
         bar.AddChild(tour);
         var totals = Action(T("全局卡牌统计", "Card totals"), CardTotals);
         totals.Name = "CardTotals";
-        bar.AddChild(totals);
+        bar.AddChild(ReplayIcons.Set(totals, ReplaySymbol.Stats));
         if (!play.Disabled && room.HasCombat)
         {
             var album = Action(T("生成实机图集", "Capture combat gallery"), () => StartAt(activeRoom, 1, captureAlbum: true));
@@ -341,6 +341,7 @@ internal sealed class ReplayBrowser
         bar.AddChild(video);
         var exports = new MenuButton { Text = T("导出 ▾", "Export ▾"), Name = "ExportOptions" };
         StyleButton(exports);
+        ReplayIcons.Set(exports, ReplaySymbol.Share);
         var menu = exports.GetPopup();
         menu.AddItem(T("本层决策图集", "Floor decision gallery"), 0);
         menu.AddItem(T("整局图集索引", "Run gallery index"), 1);
@@ -394,7 +395,7 @@ internal sealed class ReplayBrowser
             activeRoom.HasCombat && events[list.GetItemMetadata((int)i).AsInt32()].Turn <= 0;
         list.ItemActivated += _ => { if (!jump.Disabled) PlaySelected(list); };
         jump.SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd;
-        detail.AddChild(jump);
+        detail.AddChild(ReplayIcons.Set(jump, ReplaySymbol.Inspect));
         filter.ItemSelected += i => Fill((int)i);
         Fill(0);
         void Fill(int mode)
@@ -406,7 +407,7 @@ internal sealed class ReplayBrowser
             if (mode == 2) indices = indices.Where(i => events[i].DecisionSeconds.HasValue).OrderByDescending(i => events[i].DecisionSeconds);
             foreach (int i in indices)
             {
-                AddLine(list, Describe(events[i]), events[i].Kind);
+                EventLine(list, events[i]);
                 list.SetItemMetadata(list.ItemCount - 1, i);
             }
             if (list.ItemCount == 0)
@@ -449,33 +450,63 @@ internal sealed class ReplayBrowser
                 .ThenBy(g => g.Key).ToList();
             Clear(detail);
             detail.AddChild(BackToTimeline());
-            var list = NewList(T("全局卡牌统计", "Card totals"));
-            list.Name = "CardTotalsList";
-            foreach (var g in groups)
+            var columns = new (string Name, ReplaySymbol Icon, string Kind)[]
             {
-                string name = CardName(g);
-                int plays = g.Count(x => x.Event.Kind == "play");
-                int autos = g.Count(x => x.Event.Kind == "auto");
-                int draws = g.Count(x => x.Event.Kind == "draw");
-                int damage = g.Where(x => x.Event.Kind == "damage").Sum(x => x.Event.Amount);
-                int block = g.Where(x => x.Event.Kind == "block").Sum(x => x.Event.Amount);
-                AddLine(list, $"{name}    {T("抽取", "Drawn")} {draws}    {T("手打", "Played")} {plays}   {T("自动", "Auto")} {autos}    {T("扣血", "HP damage")} {damage}    {T("格挡", "Block")} {block}", "play");
+                (T("抽取", "Drawn"), ReplaySymbol.Draw, "draw"),
+                (T("手打", "Played"), ReplaySymbol.Played, "play"),
+                (T("自动", "Auto"), ReplaySymbol.Auto, "auto"),
+                (T("实际扣血", "HP damage"), ReplaySymbol.Damage, "damage"),
+                (T("获得格挡", "Block gained"), ReplaySymbol.Block, "block")
+            };
+            detail.AddChild(Text(T("全局卡牌统计", "Card totals"), 18));
+            var list = new Tree { Name = "CardTotalsList", HideRoot = true, Columns = columns.Length + 1,
+                ColumnTitlesVisible = true, SelectMode = Tree.SelectModeEnum.Row, HideFolding = true };
+            Expand(list);
+            list.AddThemeFontOverride("font", Window.Theme.DefaultFont);
+            list.AddThemeFontOverride("title_button_font", Window.Theme.DefaultFont);
+            list.AddThemeStyleboxOverride("panel", PanelSkin(Ink, 8));
+            list.AddThemeStyleboxOverride("title_button_normal", PanelSkin(Slate, 4));
+            list.AddThemeConstantOverride("v_separation", 6);
+            list.SetColumnExpandRatio(0, 2);
+            for (int i = 0; i < columns.Length; i++)
+            {
+                list.SetColumnTitle(i + 1, columns[i].Name);
+                list.SetColumnTitleAlignment(i + 1, HorizontalAlignment.Left);
+            }
+            detail.AddChild(list);
+            var root = list.CreateItem();
+            for (int index = 0; index < groups.Count; index++)
+            {
+                var group = groups[index];
+                var row = list.CreateItem(root);
+                row.SetText(0, CardName(group));
+                row.SetMetadata(0, index);
+                for (int i = 0; i < columns.Length; i++)
+                {
+                    var column = columns[i];
+                    int value = column.Kind is "damage" or "block"
+                        ? group.Where(x => x.Event.Kind == column.Kind).Sum(x => x.Event.Amount)
+                        : group.Count(x => x.Event.Kind == column.Kind);
+                    row.SetIcon(i + 1, ReplayIcons.Texture(column.Icon));
+                    row.SetIconMaxWidth(i + 1, 22);
+                    row.SetText(i + 1, value.ToString(ReplayText.Culture));
+                    row.SetTooltipText(i + 1, $"{CardName(group)} · {column.Name} {value}");
+                }
             }
             if (groups.Count == 0)
             {
-                AddLine(list, T("这局还没有卡牌记录。", "No card effects recorded in this run."), "");
+                detail.AddChild(Text(T("这局还没有卡牌记录。", "No card effects recorded in this run.")));
                 return;
             }
             void OpenSelected()
             {
-                var selection = list.GetSelectedItems();
-                if (selection.Length == 1) CardDetail(groups[selection[0]]);
+                if (list.GetSelected() is { } row) CardDetail(groups[row.GetMetadata(0).AsInt32()]);
             }
-            var inspect = Action(T("查看选中卡牌", "View selected card"), OpenSelected);
+            var inspect = ReplayIcons.Set(Action(T("查看选中卡牌", "View selected card"), OpenSelected), ReplaySymbol.Inspect);
             inspect.Name = "ViewCardDetails";
             inspect.Disabled = true;
-            list.ItemSelected += _ => inspect.Disabled = false;
-            list.ItemActivated += _ => OpenSelected();
+            list.ItemSelected += () => inspect.Disabled = false;
+            list.ItemActivated += OpenSelected;
             inspect.SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd;
             detail.AddChild(inspect);
             list.GrabFocus();
@@ -491,7 +522,7 @@ internal sealed class ReplayBrowser
         var back = Action(T("返回本层时间线", "Back to floor timeline"), Timeline);
         back.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
         back.Name = "BackToTimeline";
-        return back;
+        return ReplayIcons.Set(back, ReplaySymbol.Back);
     }
 
     private void CardDetail(IGrouping<string, Occurrence> group)
@@ -502,11 +533,11 @@ internal sealed class ReplayBrowser
         var back = Action(T("返回全局卡牌统计", "Back to card totals"), CardTotals);
         back.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
         back.Name = "BackToCards";
-        detail.AddChild(back);
+        detail.AddChild(ReplayIcons.Set(back, ReplaySymbol.Back));
         var list = NewList(CardName(group));
         list.Name = "CardMomentList";
         foreach (var item in entries)
-            AddLine(list, $"{FloorLabel(item.Room)}    {Describe(item.Event)}", item.Event.Kind);
+            EventLine(list, item.Event, FloorLabel(item.Room) + "    ");
         var jump = Action(T("观看选中记录", "Watch selected moment"), () =>
         {
             var selected = list.GetSelectedItems();
@@ -518,7 +549,7 @@ internal sealed class ReplayBrowser
         list.ItemSelected += i => jump.Disabled = !entries[(int)i].Room.HasCombat || ReplayStore.CheckCompatibility(run) != null;
         list.ItemActivated += _ => { if (!jump.Disabled) jump.EmitSignal(BaseButton.SignalName.Pressed); };
         jump.SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd;
-        detail.AddChild(jump);
+        detail.AddChild(ReplayIcons.Set(jump, ReplaySymbol.Inspect));
     }
 
     private ItemList NewList(string title, Control? filter = null)
@@ -529,7 +560,7 @@ internal sealed class ReplayBrowser
         label.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         heading.AddChild(label);
         if (filter != null) heading.AddChild(filter);
-        var list = new ItemList { AllowReselect = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis };
+        var list = new ItemList { AllowReselect = true, FixedIconSize = new Vector2I(24, 24), TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis };
         Expand(list);
         Typeface(list);
         list.AddThemeConstantOverride("v_separation", 8);
@@ -537,6 +568,18 @@ internal sealed class ReplayBrowser
         list.AddThemeStyleboxOverride("panel", PanelSkin(Ink, 8));
         detail.AddChild(list);
         return list;
+    }
+
+    private static void EventLine(ItemList list, ReplayEvent entry, string prefix = "")
+    {
+        var symbol = ReplayIcons.EventSymbol(entry.Kind);
+        var icon = symbol.HasValue ? ReplayIcons.Texture(symbol.Value) : null;
+        var description = prefix + Describe(entry);
+        var text = icon == null ? description : prefix + Describe(entry, compact: true);
+        int index = list.ItemCount;
+        AddLine(list, text, entry.Kind);
+        list.SetItemIcon(index, icon);
+        list.SetItemTooltip(index, description);
     }
 
     private static void AddLine(ItemList list, string text, string kind)
@@ -750,7 +793,7 @@ internal sealed class ReplayBrowser
     }
     private bool IsOpen() => GodotObject.IsInstanceValid(Window) && !Window.IsQueuedForDeletion();
 
-    private static string Describe(ReplayEvent e)
+    private static string Describe(ReplayEvent e, bool compact = false)
     {
         if (e.Kind == "turn" && e.Turn > 0) return F("第 {0} 回合", "Turn {0}", e.Turn);
         var kind = e.Kind switch
@@ -765,7 +808,7 @@ internal sealed class ReplayBrowser
         var turn = e.Turn > 0 ? F("第 {0} 回合", "Turn {0}", e.Turn) + "   " : "";
         var amount = e.Kind is "damage" or "blocked" or "block" ? $"  {e.Amount}" : "";
         var time = e.DecisionSeconds is double seconds ? $"    {seconds:0.0} {T("秒", "s")}" : "";
-        return $"{turn}{kind}  ·  {ReplayNames.Event(e)}{amount}{time}";
+        return compact ? $"{turn}{ReplayNames.Event(e)}{amount}{time}" : $"{turn}{kind}  ·  {ReplayNames.Event(e)}{amount}{time}";
     }
 
     internal static string FloorLabel(RoomInfo room) => F("第 {0} 层", "Floor {0}", room.Floor);

@@ -70,7 +70,7 @@ internal static class HistoryUiAcceptance
         turns.EmitSignal(OptionButton.SignalName.ItemSelected, 1L);
         var watch = Named<Button>(section, "HistoryWatchMoment");
         string expected = locale switch { "zhs" => "观看此刻", "zht" => "觀看此刻", "jpn" => "この場面を再生", "deu" => "Stelle abspielen", _ => "Watch moment" };
-        if (watch.Text != expected || watch.GetThemeStylebox("normal") is not StyleBoxTexture { Texture: not null } ||
+        if (watch.AccessibilityName != expected || watch.Text.Length != 0 || !watch.HasNode("ReplayGlyph") || watch.GetThemeStylebox("normal") is not StyleBoxTexture { Texture: not null } ||
             watch.GetThemeFont("font") is SystemFont || !watch.IsVisibleInTree()) throw new InvalidDataException("Wrong skin, font or locale: " + watch.Text);
         await Shot("history");
         watch.EmitSignal(BaseButton.SignalName.Pressed);
@@ -79,8 +79,8 @@ internal static class HistoryUiAcceptance
         var compact = Named<Button>(root, "CompactReplayPlay");
         await JourneyAcceptance.Wait(compact.IsVisibleInTree, "compact transport");
         await Shot("playback");
-        var expand = root.FindChildren("*", "Button", true, false).OfType<Button>()
-            .First(b => b.IsVisibleInTree() && b.Text == Named<Button>(root, "CollapseReplay").Text);
+        var expand = Named<Button>(root, "CompactReplayExpand");
+        if (!expand.IsVisibleInTree()) expand = Named<Button>(root, "CollapseReplay");
         expand.EmitSignal(BaseButton.SignalName.Pressed);
         var slider = Named<HSlider>(root, "ReplayTimeline");
         await JourneyAcceptance.Wait(() => slider.IsVisibleInTree() && slider.Editable, "expanded timeline");
@@ -108,16 +108,31 @@ internal static class HistoryUiAcceptance
         var window = root.GetNode<Window>("ReplayTheSpireLibrary");
         var export = Named<MenuButton>(window,"ExportOptions");
         if (!window.GetVisibleRect().Encloses(export.GetGlobalRect())) throw new InvalidDataException("Export menu outside window");
+        var timeline = Named<ItemList>(window, "FloorTimeline");
+        var entries = ReplayStore.LoadEvents(run.Id, battle.Index);
+        int hit = entries.FindIndex(e => e.Kind == "damage");
+        if (hit < 0 || timeline.GetItemIcon(hit) is not { } sword ||
+            !sword.ResourcePath.Contains("intent_attack_1", StringComparison.Ordinal) ||
+            !timeline.GetItemText(hit).Contains(entries[hit].Amount.ToString()))
+            throw new InvalidDataException("Timeline did not show the native damage icon with the recorded amount");
         await Shot("library");
         export.ShowPopup();
         if (export.GetPopup().ItemCount < 5) throw new InvalidDataException("Missing export actions");
         if (locale == "zhs") await Shot("export");
         export.GetPopup().Hide();
         Named<Button>(window, "CardTotals").EmitSignal(BaseButton.SignalName.Pressed);
-        await JourneyAcceptance.Wait(() => window.FindChild("CardTotalsList", true, false) is ItemList { ItemCount: > 0 }, "card statistics");
-        var totals = Named<ItemList>(window, "CardTotalsList");
-        totals.Select(0);
-        totals.EmitSignal(ItemList.SignalName.ItemSelected, 0L);
+        await JourneyAcceptance.Wait(() => window.FindChild("CardTotalsList", true, false) is Tree grid && grid.GetRoot()?.GetFirstChild() != null, "card statistics");
+        var totals = Named<Tree>(window, "CardTotalsList");
+        var row = totals.GetRoot().GetFirstChild();
+        if (Enumerable.Range(1, 5).Any(i => row.GetIcon(i) == null || !int.TryParse(row.GetText(i), out _)))
+            throw new InvalidDataException("Missing native metric icon or numeric amount");
+        var damage = 0;
+        for (var item = row; item != null; item = item.GetNext()) damage += int.Parse(item.GetText(4));
+        if (damage != run.Rooms.SelectMany(r => ReplayStore.LoadEvents(run.Id, r.Index))
+            .Where(e => e.Kind == "damage" && !string.IsNullOrWhiteSpace(e.Card)).Sum(e => e.Amount))
+            throw new InvalidDataException("Totals disagree with the recorded HP loss");
+        row.Select(0);
+        totals.EmitSignal(Tree.SignalName.ItemSelected);
         if (locale == "zhs") await Shot("statistics");
         Named<Button>(window, "ViewCardDetails").EmitSignal(BaseButton.SignalName.Pressed);
         if (Named<ItemList>(window, "CardMomentList").ItemCount == 0) throw new InvalidDataException("No recorded card moments");
