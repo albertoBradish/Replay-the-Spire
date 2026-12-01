@@ -46,6 +46,7 @@ public static class ReplayPlayer
     public static void Install(Harmony harmony)
     {
         ReplaySandbox.Install(harmony);
+        ReplayTrail.Install(harmony);
         ReplayCardEffects.Install(harmony);
         ReplayDecoder.Install(harmony);
         RoomChoiceAnswers.Install(harmony);

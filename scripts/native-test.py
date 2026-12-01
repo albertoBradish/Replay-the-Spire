@@ -31,7 +31,7 @@ if not args.name.replace("-", "").isalnum() or (args.profile and not args.profil
 game = args.game.resolve()
 release = json.loads((game / "release_info.json").read_text(encoding="utf-8-sig"))
 version = release["version"].lstrip("v")
-if version not in ("0.111.1", "0.113.1"):
+if version not in ("0.111.1", "0.113.1", "0.114.0"):
     raise SystemExit("Unsupported test build")
 work = ROOT / ".local" / args.name / version
 runtime = work / "runtime"

@@ -138,11 +138,19 @@ internal sealed class RoomChoices(RunState run, IReadOnlyList<ReplayEvent> timel
             // Allow it to finish before the next room can release the button.
             var proceed = chest.GetNode<NProceedButton>("%ProceedButton");
             await wait(() => proceed.IsEnabled && proceed.IsSkip);
+#if GAME_114
+            picking.SkipRelicLocally();
+#else
             picking.OnPicked(run.Players[0], null);
+#endif
             _ = animation.ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted);
             return true;
         }
+#if GAME_114
+        picking.PickRelicLocally(index);
+#else
         picking.OnPicked(run.Players[0], index);
+#endif
         await animation;
         return true;
     }

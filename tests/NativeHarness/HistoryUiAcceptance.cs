@@ -1,4 +1,5 @@
 using Godot;
+using MegaCrit.Sts2.Core.Nodes.Vfx;
 using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Nodes.GodotExtensions;
 using MegaCrit.Sts2.Core.Nodes.Screens.MainMenu;
@@ -10,6 +11,34 @@ namespace ReplayHarness;
 
 internal static class HistoryUiAcceptance
 {
+    private static void CheckReplayTrail(Window root)
+    {
+        // A bounded jump exercises the native interpolation path without exhausting memory.
+        var parent = new Node2D();
+        var trail = new NCardTrail();
+        parent.AddChild(trail);
+        root.AddChild(parent);
+        try
+        {
+            for (int i = 0; i < 4; i++)
+            {
+                parent.Position = new Vector2(i * 20, 0);
+                trail._Process(.016);
+            }
+            if (trail.GetPointCount() != 4) throw new InvalidDataException("Normal trail lost points");
+            parent.Position = new Vector2(20000, 0);
+            trail._Process(.016);
+            if (trail.GetPointCount() != 1) throw new InvalidDataException("Trail interpolated across the replay jump");
+            trail.Hide();
+            trail.Show();
+            parent.Position += new Vector2(20, 0);
+            trail._Process(.016);
+            if (trail.GetPointCount() != 1) throw new InvalidDataException("Trail did not recover after visibility reset");
+            GD.Print("REPLAY_TRAIL_GUARD_PASS");
+        }
+        finally { parent.Free(); }
+    }
+
     [System.Runtime.InteropServices.DllImport("user32.dll")]
     private static extern bool PostMessageW(nint window, uint message, nuint key, nint flags);
 
@@ -46,6 +75,7 @@ internal static class HistoryUiAcceptance
         await Shot("history");
         watch.EmitSignal(BaseButton.SignalName.Pressed);
         await JourneyAcceptance.Wait(() => ReplayPlayer.IsReady && ReplayPlayer.IsPaused && !ReplayPlayer.IsSeeking, "seek selected card");
+        CheckReplayTrail(root);
         var compact = Named<Button>(root, "CompactReplayPlay");
         await JourneyAcceptance.Wait(compact.IsVisibleInTree, "compact transport");
         await Shot("playback");

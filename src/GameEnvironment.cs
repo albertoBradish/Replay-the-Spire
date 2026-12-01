@@ -19,6 +19,14 @@ public static class Bootstrap
 {
     public static void Initialize()
     {
+        var target = System.Reflection.CustomAttributeExtensions.GetCustomAttributes<System.Reflection.AssemblyMetadataAttribute>(
+            typeof(Bootstrap).Assembly).FirstOrDefault(m => m.Key == "GameVersion")?.Value;
+        var version = ReleaseInfoManager.Instance.ReleaseInfo?.Version.TrimStart('v');
+        if (target != null && version != null && version != target)
+        {
+            GD.PushWarning($"[SpireReplay] This package targets {target}. Install the package for game {version}.");
+            return;
+        }
         ReplayStore.Configure(Path.Combine(OS.GetUserDataDir(), "ReplayTheSpire"),
             () => GameEnvironment.Build, () => GameEnvironment.Mods, ex => GD.PushWarning($"[SpireReplay] {ex.Message}"));
         var harmony = new Harmony("io.github.albertobradish.replaythespire");
