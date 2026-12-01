@@ -23,7 +23,7 @@ internal static class FacilityAcceptance
     private sealed record Stop(int Room, string Kind, string State);
     private static string Expected => Path.Combine(System.Environment.GetEnvironmentVariable("SPIRE_REPLAY_TEST")!, "facility-states.json");
 
-    internal static async Task RecordAsync(NGame game)
+    internal static async Task RecordAsync(NGame game, bool blitzTreasure = false)
     {
         double speed = Engine.TimeScale;
         try
@@ -31,17 +31,22 @@ internal static class FacilityAcceptance
             Engine.TimeScale = 3;
             SaveManager.Instance.Progress.EnableFtues = false;
             var hero = ModelDb.Character<Ironclad>();
+            var mode = GameMode.Standard;
+#if GAME_114
+            if (blitzTreasure) mode = GameMode.Blitz;
+#endif
 #if BETA
             var avatar = Player.CreateForNewRun(hero, SaveManager.Instance.GenerateUnlockStateFromProgress(), 1);
-            var run = await game.StartNewSingleplayerRun(avatar, true, ActModel.GetDefaultList(), [], Seed, GameMode.Standard, false);
+            var run = await game.StartNewSingleplayerRun(avatar, true, ActModel.GetDefaultList(), [], Seed, mode, false);
 #else
-            var run = await game.StartNewSingleplayerRun(hero, true, ActModel.GetDefaultList(), [], Seed, GameMode.Standard);
+            var run = await game.StartNewSingleplayerRun(hero, true, ActModel.GetDefaultList(), [], Seed, mode);
 #endif
             var player = run.Players.Single();
             await CreatureCmd.SetCurrentHp(player.Creature, 24);
             await PlayerCmd.GainGold(350, player);
             var results = new List<Stop>();
-            foreach (var type in new[] { MapPointType.RestSite, MapPointType.Shop, MapPointType.Treasure })
+            var stops = blitzTreasure ? new[] { MapPointType.Treasure } : new[] { MapPointType.RestSite, MapPointType.Shop, MapPointType.Treasure };
+            foreach (var type in stops)
             {
                 var point = run.Map.GetAllMapPoints().Where(p => p.PointType == type)
                     .OrderBy(p => p.coord.row).ThenBy(p => p.coord.col).First();
@@ -72,12 +77,19 @@ internal static class FacilityAcceptance
                     var visible = AccessTools.Field(typeof(NTreasureRoom), "_isRelicCollectionOpen");
                     await Wait(() => (bool)visible.GetValue(chest)! && picking.CurrentRelics?.Count > 0, "open relic chest");
                     picking.PickRelicLocally(0);
+                    if (blitzTreasure)
+                    {
+                        await Wait(() => picking.CurrentRelics?.Count == 1, "second treasure pick");
+                        picking.PickRelicLocally(0);
+                    }
                     await open;
                 }
                 else throw new InvalidDataException("Unexpected room " + run.CurrentRoom?.GetType().Name);
                 var saved = ReplayStore.ListRuns().First(r => r.Seed == Seed);
                 var room = saved.Rooms.Last();
                 var events = ReplayStore.LoadEvents(saved.Id, room.Index);
+                if (blitzTreasure && events.Count(e => e.Kind == "treasure") != 2)
+                    throw new InvalidDataException("Both treasure votes must be recorded");
                 if (Signature(player) == before || !room.HasCheckpoint || !events.Any(e => e.Kind == kind))
                     throw new InvalidDataException("Missing recorded state or decision for " + kind);
                 results.Add(new Stop(room.Index, kind, Signature(player)));
@@ -85,6 +97,7 @@ internal static class FacilityAcceptance
             await game.ReturnToMainMenu();
             File.WriteAllText(Expected, JsonSerializer.Serialize(results));
             GD.Print("REPLAY_FACILITIES_RECORD_PASS");
+            if (blitzTreasure) GD.Print("REPLAY_BLITZ_TREASURE_RECORD_PASS");
         }
         finally { Engine.TimeScale = speed; }
     }

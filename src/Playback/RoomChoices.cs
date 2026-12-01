@@ -25,6 +25,7 @@ internal sealed class RoomChoices(RunState run, IReadOnlyList<ReplayEvent> timel
     private readonly HashSet<int> appliedMarkers = [];
     private CrystalSpherePlayback? crystal;
     private Task? eventWithRewards;
+    private Task? treasureAnimation;
 
     internal Task<bool> ApplyAsync(int index)
     {
@@ -117,7 +118,8 @@ internal sealed class RoomChoices(RunState run, IReadOnlyList<ReplayEvent> timel
             return false;
         var open = typeof(NTreasureRoom).GetMethod("OpenChest",
             System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-        if (open?.Invoke(chest, null) is not Task animation)
+        treasureAnimation ??= open?.Invoke(chest, null) as Task;
+        if (treasureAnimation is not { } animation)
             return false;
         var active = AccessTools.Field(typeof(NTreasureRoom), "_isRelicCollectionOpen");
         var tree = chest.GetTree();
@@ -138,21 +140,28 @@ internal sealed class RoomChoices(RunState run, IReadOnlyList<ReplayEvent> timel
             // Allow it to finish before the next room can release the button.
             var proceed = chest.GetNode<NProceedButton>("%ProceedButton");
             await wait(() => proceed.IsEnabled && proceed.IsSkip);
-#if GAME_114
-            picking.SkipRelicLocally();
-#else
-            picking.OnPicked(run.Players[0], null);
-#endif
+            ApplyVote(null);
             _ = animation.ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted);
             return true;
         }
+        ApplyVote(index);
 #if GAME_114
-        picking.PickRelicLocally(index);
-#else
-        picking.OnPicked(run.Players[0], index);
+        // Blitz has two picks in one chest. The second recorded vote completes the animation.
+        if (picking.CurrentRelics is { Count: > 0 }) return true;
 #endif
         await animation;
         return true;
+
+        void ApplyVote(int? selected)
+        {
+            // Playback has no live action queue to deliver a local player's vote.
+#if GAME_114
+            int round = (int)AccessTools.Field(picking.GetType(), "_currentRound").GetValue(picking)!;
+            picking.OnPicked(run.Players[0], selected, round);
+#else
+            picking.OnPicked(run.Players[0], selected);
+#endif
+        }
     }
 
     private async Task<bool> ApplyOptionAsync(ReplayEvent entry)

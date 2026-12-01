@@ -84,7 +84,23 @@ internal static class HistoryUiAcceptance
         expand.EmitSignal(BaseButton.SignalName.Pressed);
         var slider = Named<HSlider>(root, "ReplayTimeline");
         await JourneyAcceptance.Wait(() => slider.IsVisibleInTree() && slider.Editable, "expanded timeline");
-        if (locale == "zhs") await Shot("expanded");
+        if (locale == "zhs")
+        {
+            await Shot("expanded");
+            var save = Named<Button>(root, "PauseReplay").GetParent().GetChildren()
+                .OfType<Button>().Single(b => b.Text == "截取此刻");
+            string frames = Gallery.FrameDirectory(run.Id, battle.Index);
+            var previous = Directory.GetFiles(frames, "*.png").ToHashSet();
+            save.EmitSignal(BaseButton.SignalName.Pressed);
+            await JourneyAcceptance.Wait(() => Directory.GetFiles(frames, "*.png").Any(path => !previous.Contains(path)), "save a replay frame");
+            string path = Directory.GetFiles(frames, "*.png").Single(path => !previous.Contains(path));
+            using var saved = Image.LoadFromFile(path);
+            var levels = from y in Enumerable.Range(1, 7) from x in Enumerable.Range(1, 11)
+                select saved.GetPixel(x * saved.GetWidth() / 12, y * saved.GetHeight() / 8).Luminance;
+            if (saved.GetSize() != root.Size || levels.Max() - levels.Min() < .07 || !ReplayPlayer.IsPaused)
+                throw new InvalidDataException("Saved replay frame is blank, resized or lost the paused state");
+            GD.Print("REPLAY_SINGLE_FRAME_PASS");
+        }
         slider.GrabFocus();
         async Task Seek(uint key, uint scanCode, int node)
         {

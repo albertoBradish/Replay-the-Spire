@@ -148,6 +148,14 @@ public static class NativeRun
             else if (phase == "resume-watch") await ResumeAcceptance.WatchAsync();
             else if (phase == "facilities-record") await FacilityAcceptance.RecordAsync(game);
             else if (phase == "facilities-watch") await FacilityAcceptance.WatchAsync();
+#if GAME_114
+            else if (phase == "blitz-treasure-record") await FacilityAcceptance.RecordAsync(game, blitzTreasure: true);
+            else if (phase == "blitz-treasure-watch")
+            {
+                await FacilityAcceptance.WatchAsync();
+                GD.Print("REPLAY_BLITZ_TREASURE_WATCH_PASS");
+            }
+#endif
             else if (phase == "choices-record") await CombatChoicesAcceptance.RecordAsync(game);
             else if (phase == "choices-watch") await CombatChoicesAcceptance.WatchAsync();
             else if (phase == "timing-watch") await TimingAcceptance.WatchAsync();
