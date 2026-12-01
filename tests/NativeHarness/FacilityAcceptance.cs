@@ -36,7 +36,8 @@ internal static class FacilityAcceptance
             if (blitzTreasure) mode = GameMode.Blitz;
 #endif
 #if BETA
-            var avatar = Player.CreateForNewRun(hero, SaveManager.Instance.GenerateUnlockStateFromProgress(), 1);
+            var unlocks = blitzTreasure ? MegaCrit.Sts2.Core.Unlocks.UnlockState.all : SaveManager.Instance.GenerateUnlockStateFromProgress();
+            var avatar = Player.CreateForNewRun(hero, unlocks, 1);
             var run = await game.StartNewSingleplayerRun(avatar, true, ActModel.GetDefaultList(), [], Seed, mode, false);
 #else
             var run = await game.StartNewSingleplayerRun(hero, true, ActModel.GetDefaultList(), [], Seed, mode);
