@@ -76,12 +76,14 @@ internal sealed class ReplayHistory
         watch.Name = "HistoryWatchMoment";
         SizeAction(watch);
         ReplayIcons.Set(watch, ReplaySymbol.Play);
+        watch.CustomMinimumSize = new Vector2(72, 52);
         watch.Hide();
         head.AddChild(watch);
         var library = Action(T("回放库", "Replay library"), () => ReplayUi.Open(sheet.GetTree(), run.Id, room?.Index));
         library.Name = "HistoryLibrary";
         SizeAction(library);
         ReplayIcons.Set(library, ReplaySymbol.History);
+        library.CustomMinimumSize = new Vector2(72, 52);
         head.AddChild(library);
         sheet.AddChild(choices);
     }

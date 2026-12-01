@@ -247,7 +247,7 @@ internal static class UiAcceptance
             var toolbar = root.GetNode<CanvasLayer>("ReplayTheSpireControls");
             Button ControlButton(string name) => (Button)toolbar.FindChild(name, true, false);
             var pause = ControlButton("PauseReplay");
-            await Wait(() => !pause.Disabled && pause.Text is "继续" or "Resume", "resume control after seek");
+            await Wait(() => !pause.Disabled && pause.AccessibilityName is "继续" or "Resume", "resume control after seek");
             foreach (string name in new[] { "PauseReplay", "StepReplay", "PreviousTurn", "NextTurn", "BackToLibrary" })
                 if (!ControlButton(name).IsVisibleInTree() || !root.GetVisibleRect().Encloses(ControlButton(name).GetGlobalRect()))
                     throw new InvalidDataException("Replay control not reachable: " + name);

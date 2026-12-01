@@ -27,7 +27,7 @@ def main():
     if not args.name.replace("-", "").isalnum():
         parser.error("Invalid test name")
     version = json.loads((game / "release_info.json").read_text(encoding="utf-8-sig"))["version"].lstrip("v")
-    if version not in ("0.111.1", "0.113.1"):
+    if version not in ("0.111.1", "0.113.1", "0.114.0"):
         parser.error("Unsupported game")
     fmod = ct.WinDLL(str(game / "fmod.dll"))
 

@@ -468,6 +468,8 @@ internal sealed class ReplayBrowser
             list.AddThemeStyleboxOverride("title_button_normal", PanelSkin(Slate, 4));
             list.AddThemeConstantOverride("v_separation", 6);
             list.SetColumnExpandRatio(0, 2);
+            list.SetColumnTitle(0, T("卡牌", "Card"));
+            list.SetColumnTitleAlignment(0, HorizontalAlignment.Left);
             for (int i = 0; i < columns.Length; i++)
             {
                 list.SetColumnTitle(i + 1, columns[i].Name);
