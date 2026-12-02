@@ -91,7 +91,8 @@ public static class Gallery
                 string file = Path.GetFileName(path);
                 const string pictures = "images/";
                 var match = Regex.Match(file, @"^auto-(?<action>\d+)-turn-(?<turn>\d+)|^t(?<turn>\d+)-e(?<action>\d+)");
-                string caption = file == "rewards.jpg" ? "战斗奖励" : room.Name;
+                string caption = file == "rewards.jpg" ? "战斗奖励" :
+                    file.StartsWith("rewards~cards-", StringComparison.Ordinal) ? "卡牌奖励 · 可选卡牌" : room.Name;
                 if (match.Success)
                 {
                     int turn = int.Parse(match.Groups["turn"].Value, CultureInfo.InvariantCulture);

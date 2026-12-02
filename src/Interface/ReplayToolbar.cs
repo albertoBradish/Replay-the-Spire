@@ -1,3 +1,4 @@
+using MegaCrit.Sts2.Core.Nodes.Screens.CardSelection;
 using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Nodes.Combat;
@@ -614,7 +615,7 @@ internal sealed class ReplayToolbar
             {
                 // The hit already tells this room's story. Avoid simulating a long
                 // tail purely to obtain an extra shot of the reward screen.
-                if ((hitFrame != null || stillInCombat) && rewardDecision - ReplayPlayer.CurrentDecision > 6) return;
+                if (!battle.After.Any(IsCardAnswer) && (hitFrame != null || stillInCombat) && rewardDecision - ReplayPlayer.CurrentDecision > 6) return;
                 ReplayPlayer.AdvanceToPhoto(rewardDecision);
                 await WaitAtDecision(token);
                 if (ReplayPlayer.HasError) throw new InvalidDataException(ReplayPlayer.Status);
@@ -622,6 +623,7 @@ internal sealed class ReplayToolbar
             // The final boss can open a proceed-only reward screen without rendering a reward panel.
             if (NOverlayStack.Instance?.Peek() is NRewardsScreen { IsComplete: false })
                 await WriteFrame("rewards.jpg", token, directory);
+            await CaptureCardOffers(battle.After, rewardDecision, directory, token);
             return;
         }
 
@@ -642,6 +644,29 @@ internal sealed class ReplayToolbar
                 point = new MapCoord(col, row);
         }
         await WriteFrame(showMap ? $"choice-{route + 1:D5}.jpg" : "room.jpg", token, directory, route: point);
+        await CaptureCardOffers(events, 1, directory, token);
+    }
+
+    private static bool IsCardAnswer(ReplayEvent entry) => entry.Kind == "reward" &&
+        (entry.ActionKey.StartsWith("pick:", StringComparison.Ordinal) ||
+         entry.ActionKey.StartsWith("alternative:", StringComparison.Ordinal) || entry.ActionKey == "skip-card");
+
+    private async Task CaptureCardOffers(IReadOnlyList<ReplayEvent> entries, int firstDecision, string directory, CancellationToken token)
+    {
+        for (int i = 1; i < entries.Count; i++)
+        {
+            if (!IsCardAnswer(entries[i]) || !entries[i - 1].ActionKey.StartsWith("open:", StringComparison.Ordinal)) continue;
+            int boundary = firstDecision + i;
+            if (ReplayPlayer.IsFinished || boundary < ReplayPlayer.CurrentDecision + 1) continue;
+            if (boundary > ReplayPlayer.CurrentDecision + 1)
+            {
+                ReplayPlayer.AdvanceToPhoto(boundary);
+                await WaitAtDecision(token);
+            }
+            if (ReplayPlayer.HasError) throw new InvalidDataException(ReplayPlayer.Status);
+            if (NOverlayStack.Instance?.Peek() is NCardRewardSelectionScreen { Visible: true })
+                await WriteFrame($"rewards~cards-{i:D5}.jpg", token, directory);
+        }
     }
 
     private async Task WithAlbum(Func<CancellationToken, Task> capture)
@@ -715,7 +740,7 @@ internal sealed class ReplayToolbar
             AdvanceVisual(rewards, "_fadeTween", 1);
         }
 
-        var restore = HideFrameOverlays(albumFrame, combat: albumFrame && map == null && rewards == null, map: map != null);
+        var restore = HideFrameOverlays(albumFrame, combat: albumFrame && map == null && rewards == null && NOverlayStack.Instance?.Peek() is not NCardRewardSelectionScreen, map: map != null);
         try
         {
             bool settleRoom = albumFrame && map == null && rewards == null;
