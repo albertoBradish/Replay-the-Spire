@@ -65,7 +65,14 @@ internal sealed class RewardChoices
         if (entry.Amount > 0)
         {
             button = offered.ElementAtOrDefault(entry.Amount - 1);
-            if (button == null || !Matches(button)) return false;
+            if (button == null || !Matches(button))
+            {
+                // An earlier reward can still occupy its old screen slot. Identify a
+                // moved card offer by its full recorded list of cards and upgrades.
+                var matches = offered.Where(b => b.Reward is CardReward && entry.ActionKey.Contains('|') && Matches(b)).Take(2).ToArray();
+                if (matches.Length != 1) return false;
+                button = matches[0];
+            }
         }
         else
         {
