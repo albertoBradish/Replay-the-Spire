@@ -9,5 +9,5 @@
   "has_dll": true,
   "affects_gameplay": false,
   "dependencies": [],
-  "min_game_version": "0.111.1"
+  "min_game_version": "0.107.1"
 }

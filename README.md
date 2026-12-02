@@ -4,7 +4,7 @@
 
 ## 开始使用
 
-1. 在游戏主菜单查看版本号，选用对应的 Windows 安装包（`0.111.1`、`0.113.1` 或 `0.114.0`）。用过早期历史页试玩包的玩家，先在模组菜单停用 `ReplayDesignReview`，新版历史入口由 `SpireReplay` 提供。
+1. 六个 Windows 游戏版本共用一个安装包：`0.107.1`、`0.111.0`、`0.111.1`、`0.113.0`、`0.113.1`、`0.114.0`。用过早期历史页试玩包的玩家，先在模组菜单停用 `ReplayDesignReview`，新版历史入口由 `SpireReplay` 提供。
 2. 将压缩包中的 `SpireReplay` 文件夹解压到游戏的 `mods` 目录，在游戏的模组菜单启用 **Replay the Spire / 回放尖塔**，按游戏提示重启。
 3. 开始一局单人游戏，模组会自动录制。对局结束后，在 **图鉴 → 历史记录** 打开这局，选楼层、回合和卡牌，点向右的单箭头 **观看此刻**。返回历史会回到刚选中的楼层和回合。主菜单的 **回放尖塔** 可打开回放库，也能导入他人分享的记录。
 4. 从时间线双击一条战斗记录，定位到对应节点。播放条可以暂停、单步、选择回合或楼层，支持 0.5×、1×、2× 和 4×。打开 **保留思考时间** 可以按录制时的决策节奏观看。
@@ -40,10 +40,10 @@
 dotnet run --project tests/Storage/StorageTests.csproj -c Release
 ```
 
-安装包写入 `artifacts/<游戏版本>/`。开发流程、实机覆盖与性能测量见[开发基线](docs/development.md)和[验收记录](docs/validation.md)。
+发布包以 0.107.1 的游戏程序集为编译基线，写入 `artifacts/universal/`。每个受支持构建使用同一份 DLL；对局重演仍需与录制时的游戏构建和模组组合匹配。开发流程、实机覆盖与性能测量见[开发基线](docs/development.md)和[验收记录](docs/validation.md)。
 
 ## English
 
 Replay the Spire records single-player runs in Slay the Spire 2. Open a recorded run in **Compendium → Run History**, select a floor and turn, then choose **Watch moment**. The main-menu **Replay the Spire** entry opens the full library for imports and exports. Pause, step, jump to a decision, review per-card totals, or export a floor or run as a video or illustrated forum post. Share a `.spireplay` file with players on the same game build and mod set.
 
-Extract `SpireReplay/` to the game's `mods/` directory, enable the mod in-game and restart. Sound MP4 export uses FFmpeg and Windows process audio capture. Source code is licensed under [GPL-3.0-only](LICENSE).
+The six supported Windows game builds use one DLL. Extract `SpireReplay/` to the game's `mods/` directory, enable the mod in-game and restart. Sound MP4 export uses FFmpeg and Windows process audio capture. Source code is licensed under [GPL-3.0-only](LICENSE).

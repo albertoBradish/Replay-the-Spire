@@ -83,6 +83,8 @@ internal static partial class CaptureHooks
         var seed = __result.Rng.StringSeed;
         var start = StartTime(__instance);
         var build = GameEnvironment.Build;
+        // The 0.107 single-player default omits the checksums required for deterministic replay.
+        if (build == "v0.107.1/59260271") __instance.ChecksumTracker.IsEnabled = true;
         var key = ReplayStore.RunKey(start, seed, player.Character.Id.ToString(), build, GameEnvironment.Mods);
         ReplayStore.BeginRun(key, player.Character.Title.GetFormattedText(), build, seed, player.Character.Id.ToString());
         run = __result;

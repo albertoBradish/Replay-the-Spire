@@ -10,9 +10,7 @@
     <NoWarn>$(NoWarn);MSB3270</NoWarn>
     <GameDataDir Condition="'$(GameDataDir)' == ''">$(STS2_GAME_DIR)/data_sts2_windows_x86_64</GameDataDir>
   </PropertyGroup>
-  <PropertyGroup Condition="'$(GameVersion)' == '0.114.0'"><DefineConstants>$(DefineConstants);GAME_114</DefineConstants></PropertyGroup>
   <ItemGroup>
-    <AssemblyMetadata Include="GameVersion" Value="$(GameVersion)" Condition="'$(GameVersion)' != ''" />
     <EmbeddedResource Include="Interface/ReplayStrings.tsv" LogicalName="SpireReplay.ReplayStrings.tsv" />
     <Reference Include="sts2" HintPath="$(GameDataDir)/sts2.dll" Private="false" />
     <Reference Include="GodotSharp" HintPath="$(GameDataDir)/GodotSharp.dll" Private="false" />

@@ -98,10 +98,11 @@ internal static class EventGridAcceptance
         int deckIndex = player.Deck.Cards.ToList().IndexOf(removed);
         before = Deck(player);
         var tree = game.GetTree();
-        bool removalFinished = false;
+        var removalEffect = typeof(NCard).Assembly.GetType("MegaCrit.Sts2.Core.Nodes.Vfx.Cards.NCardRemoveVfx");
+        bool removalFinished = removalEffect == null;
         void OnNodeAdded(Node node)
         {
-            if (node is NCardRemoveVfx) node.TreeExiting += () => removalFinished = true;
+            if (node.GetType() == removalEffect) node.TreeExiting += () => removalFinished = true;
         }
         tree.NodeAdded += OnNodeAdded;
         try

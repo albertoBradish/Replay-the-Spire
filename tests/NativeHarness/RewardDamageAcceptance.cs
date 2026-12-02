@@ -58,7 +58,11 @@ internal static class RewardDamageAcceptance
             // blocked. The second loses one to block, removes two actual HP and overkills by two.
             enemy.SetCurrentHpInternal(4);
             await CreatureCmd.Damage(new BlockingPlayerChoiceContext(), enemy, 2m,
-                ValueProp.Unpowered | ValueProp.Unblockable, player.Creature, null, null);
+                ValueProp.Unpowered | ValueProp.Unblockable, player.Creature, null
+#if !GAME_107
+                , null
+#endif
+                );
             enemy.GainBlockInternal(6);
             if (enemy.Block != 6 || enemy.CurrentHp != 2 || await Play<TwinStrike>(player, enemy) != 2)
                 throw new InvalidDataException("Shielded twin-strike fixture did not reach its expected state.");

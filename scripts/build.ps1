@@ -12,9 +12,9 @@ $data = Join-Path $game 'data_sts2_windows_x86_64'
 if (!(Test-Path -LiteralPath (Join-Path $data 'sts2.dll'))) { throw 'Choose the Windows game folder containing data_sts2_windows_x86_64.' }
 $release = Get-Content -LiteralPath (Join-Path $game 'release_info.json') -Raw | ConvertFrom-Json
 $gameVersion = $release.version.TrimStart('v')
-if ($gameVersion -notin @('0.111.1', '0.113.1', '0.114.0')) { throw "The supported game builds are 0.111.1, 0.113.1 and 0.114.0. Found $gameVersion." }
+if ($gameVersion -notin @('0.107.1', '0.111.0', '0.111.1', '0.113.0', '0.113.1', '0.114.0')) { throw "Unsupported reference SDK: $gameVersion." }
 $manifest = Get-Content -LiteralPath (Join-Path $root 'mod_manifest.json') -Raw -Encoding UTF8 | ConvertFrom-Json
-if (!$OutputDirectory) { $OutputDirectory = Join-Path $root "artifacts/$gameVersion/SpireReplay" }
+if (!$OutputDirectory) { $OutputDirectory = Join-Path $root "artifacts/universal/SpireReplay" }
 $out = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputDirectory)
 if ($out -eq $game -or $out.StartsWith($game + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) {
     throw 'Select an output directory outside the source installation.'
@@ -38,7 +38,7 @@ $dll = Join-Path $build 'bin/SpireReplay/release/SpireReplay.dll'
 Copy-Item -LiteralPath $dll,(Join-Path $root 'mod_manifest.json'),(Join-Path $root 'LICENSE') -Destination $out -Force
 if ($Package) {
     Add-Type -AssemblyName System.IO.Compression.FileSystem
-    $zip = Join-Path (Split-Path $out -Parent) "Replay-the-Spire-$($manifest.version)-sts2-$gameVersion.zip"
+    $zip = Join-Path (Split-Path $out -Parent) "Replay-the-Spire-$($manifest.version)-windows-universal.zip"
     $stage = "$zip.$([guid]::NewGuid().ToString('N')).tmp"
     try {
         $archive = [IO.Compression.ZipFile]::Open($stage, 'Create')

@@ -76,7 +76,8 @@ internal sealed class ReplaySession(byte[] data, CombatReplay replay, int target
         var run = RunState.FromSerializable(Replay.serializableRun);
         var player = run.Players.Single();
         var manager = RunManager.Instance;
-        manager.SetUpReplay(run, Replay, player.NetId);
+        var setup = AccessTools.Method(typeof(RunManager), "SetUpReplay");
+        setup.Invoke(manager, setup.GetParameters().Length == 2 ? [run, Replay] : [run, Replay, player.NetId]);
         manager.CombatStateSynchronizer.IsDisabled = true;
         manager.CombatReplayWriter.IsEnabled = false;
 

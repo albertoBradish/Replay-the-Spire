@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [ValidateSet('0.111.1', '0.113.1', '0.114.0')][string]$GameVersion = '0.111.1',
+    [ValidateSet('0.107.1', '0.111.0', '0.111.1', '0.113.0', '0.113.1', '0.114.0')][string]$GameVersion = '0.111.1',
     [ValidatePattern('^[A-Za-z0-9-]+$')][string]$Session = 'review',
     [switch]$VerifyOnly
 )

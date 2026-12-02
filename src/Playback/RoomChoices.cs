@@ -145,22 +145,17 @@ internal sealed class RoomChoices(RunState run, IReadOnlyList<ReplayEvent> timel
             return true;
         }
         ApplyVote(index);
-#if GAME_114
         // Blitz has two picks in one chest. The second recorded vote completes the animation.
-        if (picking.CurrentRelics is { Count: > 0 }) return true;
-#endif
+        if (AccessTools.Field(picking.GetType(), "_currentRound") != null && picking.CurrentRelics is { Count: > 0 }) return true;
         await animation;
         return true;
 
         void ApplyVote(int? selected)
         {
             // Playback has no live action queue to deliver a local player's vote.
-#if GAME_114
-            int round = (int)AccessTools.Field(picking.GetType(), "_currentRound").GetValue(picking)!;
-            picking.OnPicked(run.Players[0], selected, round);
-#else
-            picking.OnPicked(run.Players[0], selected);
-#endif
+            var round = AccessTools.Field(picking.GetType(), "_currentRound");
+            object?[] args = round == null ? [run.Players[0], selected] : [run.Players[0], selected, round.GetValue(picking)];
+            AccessTools.Method(picking.GetType(), "OnPicked").Invoke(picking, args);
         }
     }
 
@@ -218,7 +213,7 @@ internal sealed class RoomChoices(RunState run, IReadOnlyList<ReplayEvent> timel
                 }
                 if (inventory == null)
                     return false;
-                var item = inventory.AllEntries.ElementAtOrDefault(option);
+                var item = MerchantStock.Entries(inventory).ElementAtOrDefault(option);
                 string? itemId = item switch
                 {
                     MerchantCardEntry card => card.CreationResult?.Card.Id.ToString(),

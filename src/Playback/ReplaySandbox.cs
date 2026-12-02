@@ -37,11 +37,11 @@ internal static class ReplaySandbox
         var profile = original.CurrentProfileId;
         var memory = new MockGodotFileIo("replay-memory") { getCurrentTime = () => DateTimeOffset.UtcNow };
         memory.WriteFile(SettingsSaveManager.settingsSaveFileName, SaveManager.ToJson(original.SettingsSave));
-        memory.WriteFile(PrefsSaveManager.GetPrefsPath(profile), SaveManager.ToJson(original.PrefsSave));
+        memory.WriteFile(ProfilePath(typeof(PrefsSaveManager), "GetPrefsPath", profile), SaveManager.ToJson(original.PrefsSave));
         var progress = original.Progress.ToSerializable();
         progress.EnableFtues = false;
         progress.SchemaVersion = original.GetLatestSchemaVersion<SerializableProgress>();
-        memory.WriteFile(ProgressSaveManager.GetProgressPathForProfile(profile), SaveManager.ToJson(progress));
+        memory.WriteFile(ProfilePath(typeof(ProgressSaveManager), "GetProgressPathForProfile", profile), SaveManager.ToJson(progress));
         var viewer = new SaveManager(memory, forceSynchronous: true);
         viewer.InitProfileId();
         if (viewer.CurrentProfileId != profile)
@@ -50,6 +50,12 @@ internal static class ReplaySandbox
         viewer.InitPrefsData();
         viewer.InitProgressData();
         isolated = viewer;
+    }
+
+    private static string ProfilePath(Type manager, string name, int profile)
+    {
+        var path = AccessTools.Method(manager, name);
+        return (string)path.Invoke(null, path.GetParameters().Length == 1 ? [profile] : [profile, null])!;
     }
 
     internal static void Leave()

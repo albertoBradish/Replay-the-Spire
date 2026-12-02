@@ -27,6 +27,7 @@ namespace SpireReplay.Capture;
 
 internal static partial class CaptureHooks
 {
+    private static readonly System.Reflection.PropertyInfo? PausedProperty = AccessTools.Property(typeof(RunManager), "IsPaused");
     private static long lastSample;
     private static double availableSeconds;
     private static bool wasAvailable;
@@ -90,7 +91,7 @@ internal static partial class CaptureHooks
         if (delta < 0.1) return;
         lastSample = now;
         var manager = RunManager.Instance;
-        bool available = roomReady && !tree.Paused && !manager.IsPaused && tree.Root.HasFocus();
+        bool available = roomReady && !tree.Paused && PausedProperty?.GetValue(manager) is not true && tree.Root.HasFocus();
         if (available && crystalGrid is { IsFinished: true } && !crystalCanProceed &&
             NOverlayStack.Instance?.Peek() is MegaCrit.Sts2.Core.Nodes.Events.Custom.CrystalSphere.NCrystalSphereScreen)
             available = false;
@@ -221,7 +222,7 @@ internal static partial class CaptureHooks
                 MerchantCardRemovalEntry => "remove",
                 _ => __instance.GetType().FullName
             };
-            ShopAttempts[__instance] = (name ?? "商品", key ?? "", inventory?.AllEntries.ToList().IndexOf(__instance) ?? -1, TakeTime());
+            ShopAttempts[__instance] = (name ?? "商品", key ?? "", inventory == null ? -1 : MerchantStock.Entries(inventory).ToList().IndexOf(__instance), TakeTime());
             var attempt = ShopAttempts[__instance];
             ReplayStore.Add("shop-open", attempt.Label, decisionSeconds: attempt.Seconds, actionKey: attempt.Key, actionIndex: attempt.Index);
         });
