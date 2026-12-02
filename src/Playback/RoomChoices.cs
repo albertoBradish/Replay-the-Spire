@@ -199,7 +199,9 @@ internal sealed class RoomChoices(RunState run, IReadOnlyList<ReplayEvent> timel
                 MerchantInventory? inventory;
                 if (run.CurrentRoom is MerchantRoom shop)
                 {
-                    NMerchantRoom.Instance?.OpenInventory();
+                    if (NMerchantRoom.Instance is not { } merchant) return false;
+                    // Later builds make this operation abstract and dispatch to the concrete shop.
+                    AccessTools.Method(merchant.GetType(), "OpenInventory").Invoke(merchant, null);
                     object owner = AccessTools.Property(typeof(RunManager), "MerchantSynchronizer")
                         ?.GetValue(RunManager.Instance) ?? shop;
                     inventory = AccessTools.Method(owner.GetType(), "GetLocalInventory")?.Invoke(owner, null) as MerchantInventory;
