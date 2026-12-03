@@ -18,13 +18,13 @@ internal static class ReplayStyle
 
     // Both supported builds ship these textures at the same paths. Godot reuses the
     // game's resource cache; no scene is instantiated and no textures are copied.
-    private static readonly Lazy<Texture2D> Primary = new(() => GD.Load<Texture2D>("res://images/packed/combat_ui/end_turn_button.png"));
-    private static readonly Lazy<Texture2D> Secondary = new(() => GD.Load<Texture2D>("res://images/ui/reward_screen/reward_skip_button.png"));
-    private static readonly Lazy<Texture2D> Tip = new(() => GD.Load<Texture2D>("res://images/ui/hover_tip.png"));
-    private static readonly Lazy<Font> LatinBody = new(() => GD.Load<Font>("res://themes/kreon_regular_glyph_space_one.tres"));
-    private static readonly Lazy<Font> LatinHeading = new(() => GD.Load<Font>("res://themes/kreon_bold_glyph_space_two.tres"));
+    private static Texture2D Primary => GD.Load<Texture2D>("res://images/packed/combat_ui/end_turn_button.png");
+    private static Texture2D Secondary => GD.Load<Texture2D>("res://images/ui/reward_screen/reward_skip_button.png");
+    private static Texture2D Tip => GD.Load<Texture2D>("res://images/ui/hover_tip.png");
+    private static Font LatinBody => GD.Load<Font>("res://themes/kreon_regular_glyph_space_one.tres");
+    private static Font LatinHeading => GD.Load<Font>("res://themes/kreon_bold_glyph_space_two.tres");
     private static Font GameFont(bool bold) => FontManager.GetSubstituteFont(LocManager.Instance.Language, bold ? FontType.Bold : FontType.Regular)
-        ?? (bold ? LatinHeading.Value : LatinBody.Value);
+        ?? (bold ? LatinHeading : LatinBody);
 
     private static Theme? windowTheme;
     private static string? themeLanguage;
@@ -32,7 +32,7 @@ internal static class ReplayStyle
     internal static Theme WindowTheme()
     {
         var language = LocManager.Instance.Language;
-        if (windowTheme != null && themeLanguage == language) return windowTheme;
+        if (GodotObject.IsInstanceValid(windowTheme) && windowTheme != null && themeLanguage == language) return windowTheme;
         var font = GameFont(false);
         var theme = new Theme { DefaultFont = font, DefaultFontSize = 16 };
         // Dropdowns are separate Godot windows, including those opened from the in-game HUD.
@@ -95,7 +95,7 @@ internal static class ReplayStyle
         Typeface(button);
         button.MouseDefaultCursorShape = Control.CursorShape.PointingHand;
         var field = button is OptionButton;
-        var texture = field ? Tip.Value : accent ? Primary.Value : Secondary.Value;
+        var texture = field ? Tip : accent ? Primary : Secondary;
         button.Flat = false;
         var popup = button switch { OptionButton options => options.GetPopup(), MenuButton menu => menu.GetPopup(), _ => null };
         if (popup != null) popup.Theme = WindowTheme();
@@ -151,7 +151,7 @@ internal static class ReplayStyle
     }
 
     internal static StyleBox PanelSkin(Color tint, int inset) =>
-        Plate(Tip.Value, tint == Ink ? new Color(.84f, .88f, .9f) : Colors.White, inset, inset, panel: true);
+        Plate(Tip, tint == Ink ? new Color(.84f, .88f, .9f) : Colors.White, inset, inset, panel: true);
 
     internal static PanelContainer Panel(Color fill, int inset = 12)
     {

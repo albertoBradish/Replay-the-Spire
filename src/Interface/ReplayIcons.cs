@@ -42,7 +42,7 @@ internal static class ReplayIcons
             _ => ""
         };
         if (path == "") return null;
-        if (!Cache.TryGetValue(path, out var texture))
+        if (!Cache.TryGetValue(path, out var texture) || (texture != null && !GodotObject.IsInstanceValid(texture)))
         {
             // The native pointer is imported as Image for the OS cursor.
             var resource = ResourceLoader.Exists(path) ? ResourceLoader.Load(path) : null;
